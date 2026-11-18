@@ -14,11 +14,29 @@ const editorElementWithDefaults = withEditorElementDefaults(
 
 export default extensions.editorReactComponent({
   id: "b00dd1a1-fb32-44cf-8fb3-2e4ee9d295a3",
-  type: "wholesale_appllication.WholesaleRequestForm",
+  type: "WdStrategiesWholesaleAppllication.WholesaleRequestForm",
   displayName: "Wholesale Request Form",
   description:
     "Collect wholesale partner applications from signed-in site members, with customizable fields, labels, and application status messages.",
   editorElement: merge(editorElementWithDefaults, {
+    presets: {
+      default: {
+        displayName: "Harmony / Studio 2",
+        thumbnailUrl:
+          "{{BASE_URL}}/wholesale-request-form-harmony-thumbnail.png",
+      },
+    },
+    data: {
+      // A text box: editor enums cap at 100 options, too few for every country.
+      defaultPhoneCountry: {
+        displayName: "Default Phone Country Code (e.g. AU, US, GB)",
+      },
+    },
+    cssProperties: {
+      background: {
+        defaultValue: "transparent",
+      },
+    },
     layout: {
       resizeDirection: LAYOUT.RESIZE_DIRECTION.horizontal,
       contentResizeDirection: LAYOUT.CONTENT_RESIZE_DIRECTION.vertical,
@@ -26,6 +44,9 @@ export default extensions.editorReactComponent({
   }),
   installation: {
     staticContainer: "HOMEPAGE",
+    presets: {
+      default: "default",
+    },
     initialSize: {
       width: {
         sizingType: LAYOUT.SIZING_TYPE.pixels,

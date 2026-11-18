@@ -1,7 +1,11 @@
 import { items } from "@wix/data";
-import { members } from "@wix/members";
 import { record, text, type RecordData } from "../backend/wholesale/types";
-import { sendWholesaleApplicationReceipt } from "../backend/pricing.client";
+import {
+  getCurrentMember,
+  sendWholesaleApplicationReceipt,
+} from "../backend/pricing.client";
+import { z } from "zod";
+import { isValidPhone } from "./phone";
 
 const COLLECTION = "@wd-strategies/wholesale-appllication/application";
 export type SiteMember = {
@@ -52,39 +56,81 @@ export function normalizeMember(value: unknown): SiteMember | null {
   };
 }
 
+// Same lookup as the Wholesale Application Form widget: the app backend reads the
+// session member server-side. The direct browser call to @wix/members left the email
+// empty for a logged-in member in the Editor component.
 export async function loadSiteMember(): Promise<SiteMember | null> {
+  return normalizeMember(await getCurrentMember());
+}
+
+export type SiteFormErrors = {
+  contactName?: string;
+  email?: string;
+  phone?: string;
+  website?: string;
+};
+type SiteFormData = {
+  contactName: string;
+  email: string;
+  phone: string;
+  website?: string;
+};
+
+const isWebsite = (value: string) => {
   try {
-    return normalizeMember(
-      await members.getCurrentMember({ fieldsets: ["FULL"] }),
-    );
-  } catch (error) {
-    const details = record(error);
-    if (
-      [401, 403].includes(
-        Number(details["statusCode"] ?? details["httpStatus"]),
-      ) ||
-      /not logged|not authenticated|UNAUTHENTICATED/i.test(String(error))
-    )
-      return null;
-    throw error;
+    const url = new URL(/^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://${value}`);
+    return /^https?:$/.test(url.protocol) && url.hostname.includes(".");
+  } catch {
+    return false;
   }
+};
+
+/** Zod schema for the application form; hidden fields are not validated. */
+export function siteFormSchema(
+  visible: { contactName: boolean; email: boolean; phone: boolean; website?: boolean },
+  messages: Record<string, string>,
+) {
+  const skip = z.string().optional();
+  return z.object({
+    contactName: visible.contactName
+      ? z.string().trim().min(1, messages["nameRequired"])
+      : skip,
+    email: visible.email
+      ? z
+          .string()
+          .trim()
+          .min(1, messages["emailRequired"])
+          .email(messages["emailInvalid"])
+      : skip,
+    phone: visible.phone
+      ? z
+          .string()
+          .trim()
+          .min(1, messages["phoneRequired"])
+          .refine(isValidPhone, messages["phoneInvalid"])
+      : skip,
+    website: visible.website
+      ? z
+          .string()
+          .trim()
+          .refine((value) => !value || isWebsite(value), messages["websiteInvalid"])
+          .optional()
+      : skip,
+  });
 }
 
 export function validateSiteForm(
-  data: { contactName: string; email: string; phone: string },
-  visible: { contactName: boolean; email: boolean; phone: boolean },
+  data: SiteFormData,
+  visible: { contactName: boolean; email: boolean; phone: boolean; website?: boolean },
   messages: Record<string, string>,
-): { contactName?: string; email?: string; phone?: string } {
-  const errors: { contactName?: string; email?: string; phone?: string } = {};
-  if (visible.contactName && !data.contactName.trim())
-    errors.contactName = messages["nameRequired"];
-  if (visible.email) {
-    if (!data.email.trim()) errors.email = messages["emailRequired"];
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email))
-      errors.email = messages["emailInvalid"];
+): SiteFormErrors {
+  const result = siteFormSchema(visible, messages).safeParse(data);
+  if (result.success) return {};
+  const errors: SiteFormErrors = {};
+  for (const issue of result.error.issues) {
+    const key = issue.path[0] as keyof SiteFormErrors;
+    errors[key] ??= issue.message;
   }
-  if (visible.phone && !data.phone.trim())
-    errors.phone = messages["phoneRequired"];
   return errors;
 }
 

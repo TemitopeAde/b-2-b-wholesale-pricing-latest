@@ -19,6 +19,7 @@ export type WholesaleRequestFormProps = {
   successMessage?: string;
   productCategoriesList?: string;
   hearAboutUsList?: string;
+  estimatedVolumeList?: string;
   onClick?: MouseEventHandler<HTMLElement>;
   onMouseIn?: MouseEventHandler<HTMLElement>;
   onMouseOut?: MouseEventHandler<HTMLElement>;
@@ -34,6 +35,8 @@ export type WholesaleRequestFormProps = {
   showContactName?: boolean;
   showEmail?: boolean;
   showPhone?: boolean;
+  /** Country the phone field starts on (ISO code, e.g. "AU"). */
+  defaultPhoneCountry?: string;
   showResaleCertificate?: boolean;
   showTaxId?: boolean;
   showProductCategories?: boolean;
@@ -80,6 +83,7 @@ export type WholesaleRequestFormProps = {
     statusMessage?: Part;
     error?: Part;
     submitButton?: Part;
+    backButton?: Part;
   };
 };
 
@@ -89,6 +93,8 @@ export const defaultProps = {
   productCategoriesList:
     "Hardware & Tools\nBuilding Materials\nElectrical & Lighting\nPlumbing",
   hearAboutUsList: "Search Engine\nSocial Media\nReferral\nTrade Show\nOther",
+  estimatedVolumeList:
+    "Under $1,000\n$1,000 - $5,000\n$5,000 - $10,000\n$10,000 - $25,000\n$25,000 - $50,000\nOver $50,000",
   showBusinessName: false,
   showBusinessType: false,
   showYearsInBusiness: false,
@@ -98,6 +104,7 @@ export const defaultProps = {
   showContactName: true,
   showEmail: true,
   showPhone: true,
+  defaultPhoneCountry: "US",
   showResaleCertificate: false,
   showTaxId: false,
   showProductCategories: false,

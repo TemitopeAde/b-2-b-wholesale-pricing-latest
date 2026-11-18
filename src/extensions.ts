@@ -6,6 +6,7 @@ import galleryPage from "./extensions/site/plugins/gallery-page/gallery-page.ext
 import productPage from "./extensions/site/plugins/product-page/product-page.extension.ts";
 
 import requestForm from "./extensions/site/widgets/request-form/request-form.extension.ts";
+import wholesaleRequestForm from "./extensions/site/components/wholesale-request-form/wholesale-request-form.extension.ts";
 
 import wholesaleTools from "./extensions/backend/app-tools/wholesale-tools/wholesale-tools.extension.ts";
 
@@ -20,6 +21,7 @@ export default app()
   .use(galleryPage)
   .use(productPage)
   .use(requestForm)
+  .use(wholesaleRequestForm)
   .use(wholesaleTools)
   .use(wholesaleProvider)
   .use(wholesalePricing).use(wholesaleShipping);

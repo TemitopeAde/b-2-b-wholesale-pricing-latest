@@ -2387,8 +2387,8 @@ export const getCurrentMember = webMethod(
     try {
       const member = await members.getCurrentMember({ fieldsets: ['FULL'] });
       return member;
-    } catch (error) {
-      // Handle the error
+    } catch {
+      // Not logged in as a member (Wix answers 403 "Missing site member id"): no member.
     }
   }
 )
@@ -3734,31 +3734,6 @@ const getApplicationReceiptHTML = () => `
     <p>Warmly,<br />Quarry Works Studio</p>
   </div>
 `;
-
-export const sendWholesaleReceiptTestEmail = webMethod(
-  Permissions.Admin,
-  async (recipientEmail: string) => {
-    const token = await auth.getTokenInfo();
-    authorizeDashboard(token);
-    const email = typeof recipientEmail === 'string' ? recipientEmail.trim().toLowerCase() : '';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      throw new Error('Enter a valid email address.');
-    }
-    const subject = 'TEST: We received your wholesale application';
-    const html = getApplicationReceiptHTML().replace(
-      '<h1',
-      '<p style="padding: 10px 14px; background: #efe4d4; font-family: Arial, sans-serif; font-size: 13px;">Test email — no application was submitted.</p><h1',
-    );
-    const transmission = await sendTransactionalEmail(email, subject, html);
-    return {
-      success: true,
-      recipientEmail: email,
-      subject,
-      transmissionId: transmission._id,
-      status: transmission.status,
-    };
-  }
-);
 
 export const sendWholesaleApplicationReceipt = webMethod(
   Permissions.SiteMember,

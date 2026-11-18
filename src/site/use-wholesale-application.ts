@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { submitGuestApplication } from "../backend/pricing.client";
 import {
   findExistingApplication,
   loadSiteMember,
@@ -7,6 +8,7 @@ import {
 } from "./wholesale-form";
 import {
   errorMessage,
+  record,
   text,
   type RecordData,
 } from "../backend/wholesale/types";
@@ -29,6 +31,15 @@ export const emptyForm = {
   additionalInfo: "",
 };
 export type ApplicationFormData = typeof emptyForm;
+
+// The login email is what the member signs in with, so prefer it over contact emails.
+export function memberEmail(member: SiteMember | null): string {
+  return (
+    member?.member.loginEmail ||
+    member?.contact?.emails?.find((email) => email.primary)?.email ||
+    ""
+  ).trim();
+}
 
 export function useWholesaleApplication(enabled: boolean) {
   const [data, setData] = useState(emptyForm);
@@ -59,15 +70,19 @@ export function useWholesaleApplication(enabled: boolean) {
           setApplication(application);
           setData({
             ...emptyForm,
-            email: member?.member.loginEmail || "",
+            // Same prefill as the Wholesale Application Form widget.
+            email: memberEmail(member),
             businessName: member?.contact?.company || "",
             contactName: [member?.contact?.firstName, member?.contact?.lastName]
               .filter(Boolean)
               .join(" "),
-            phone: member?.contact?.phones?.[0]?.phone || "",
+            phone:
+              member?.contact?.phones?.find((phone) => phone.primary)?.phone ||
+              "",
           });
         })
         .catch((error) => {
+          console.error("[wholesale-form] member load failed", error);
           if (generation.current === current) setError(errorMessage(error));
         })
         .finally(() => {
@@ -93,7 +108,11 @@ export function useWholesaleApplication(enabled: boolean) {
     const current = generation.current;
     setSubmitting(true);
     try {
-      const saved = await submitSiteApplication(input, member);
+      // Recognised members save against their account. Anyone else is a guest: the
+      // backend saves the typed email, and approval matches it to their contact.
+      const saved = member?.member._id
+        ? await submitSiteApplication(input, member)
+        : record(await submitGuestApplication(input));
       if (generation.current === current) {
         setApplication(saved);
         setSubmitted(true);

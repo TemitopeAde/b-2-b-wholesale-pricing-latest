@@ -13,7 +13,11 @@ type ServerMethod<K extends PricingMethod> = (typeof server)[K];
 const MODULE_URL = import.meta.url;
 
 async function callPricingRoute(method: PricingMethod, args: unknown[]): Promise<unknown> {
-  const url = new URL(`/api/pricing/${PRICING_ROUTES[method]}`, MODULE_URL).href;
+  return callRoute(PRICING_ROUTES[method], args, method);
+}
+
+async function callRoute(route: string, args: unknown[], label = route): Promise<unknown> {
+  const url = new URL(`/api/pricing/${route}`, MODULE_URL).href;
   const res = await httpClient.fetchWithAuth(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -21,7 +25,7 @@ async function callPricingRoute(method: PricingMethod, args: unknown[]): Promise
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    throw new Error(body?.error || `${method} failed with status ${res.status}`);
+    throw new Error(body?.error || `${label} failed with status ${res.status}`);
   }
   return body?.result;
 }
@@ -29,6 +33,11 @@ async function callPricingRoute(method: PricingMethod, args: unknown[]): Promise
 function rpc<K extends PricingMethod>(method: K): ServerMethod<K> {
   return ((...args: unknown[]) => callPricingRoute(method, args)) as ServerMethod<K>;
 }
+
+// Guest wholesale application (Editor component, visitor not recognised as a member).
+// Lives in wholesale/guest-application.server.ts, not pricing.server.ts, so it has its own route.
+export const submitGuestApplication = (application: object) =>
+  callRoute('submit-guest-application', [application]) as Promise<Record<string, unknown>>;
 
 export const getProductById = rpc('getProductById');
 export const getProductWholesalePrice = rpc('getProductWholesalePrice');
@@ -86,7 +95,6 @@ export const getAppPlanIds = rpc('getAppPlanIds');
 export const sendWholesaleApprovalEmail = rpc('sendWholesaleApprovalEmail');
 export const sendWholesaleRejectionEmail = rpc('sendWholesaleRejectionEmail');
 export const sendWholesaleApplicationReceipt = rpc('sendWholesaleApplicationReceipt');
-export const sendWholesaleReceiptTestEmail = rpc('sendWholesaleReceiptTestEmail');
 export const verifySiteId = rpc('verifySiteId');
 export const sendNewApplicationNotificationToOwner = rpc('sendNewApplicationNotificationToOwner');
 export const getAllStoreCategories = rpc('getAllStoreCategories');

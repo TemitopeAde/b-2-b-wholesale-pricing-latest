@@ -2,9 +2,9 @@ import { extensions } from '@wix/astro/builders'
 
 export default extensions.customElement({
   id: 'c44c74de-1236-40be-9a9f-47d4d3f01ce8',
-  name: 'Request form',
+  name: 'Wholesale Application Form',
   width: {
-    defaultWidth: 450,
+    defaultWidth: 900,
     allowStretch: true
   },
   height: {

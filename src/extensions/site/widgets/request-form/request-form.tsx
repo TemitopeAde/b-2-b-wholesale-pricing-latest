@@ -1,10 +1,13 @@
 import React, { type FC, useEffect, useMemo, useState } from 'react';
 import ReactDOMClient from 'react-dom/client';
 import reactToWebComponent from 'react-to-webcomponent';
+import { Toaster, toast } from 'sonner';
 import { fieldLabels, validationMessages } from '../../../../site/wholesale-translations';
-import { findExistingApplication, submitSiteApplication, validateSiteForm, normalizeMember } from '../../../../site/wholesale-form';
+import { PhoneField } from '../../../../site/phone-field';
+import type { SiteFormErrors } from '../../../../site/wholesale-form';
+import { findExistingApplication, loadSiteMember, submitSiteApplication, validateSiteForm, normalizeMember } from '../../../../site/wholesale-form';
 import styles from './request-form.module.css';
-import { getCurrentMember } from '../../../../backend/pricing.client';
+import { goBack } from '../../../../site/go-back';
 
 
 // ─── Translation dictionaries ────────────────────────────────────────────────
@@ -24,6 +27,7 @@ export interface Props {
   showContactName?: string;
   showEmail?: string;
   showPhone?: string;
+  defaultPhoneCountry?: string;
   showResaleCertificate?: string;
   showTaxId?: string;
   showProductCategories?: string;
@@ -35,6 +39,7 @@ export interface Props {
   successTitle?: string;
   collectionName?: string;
   productCategoriesList?: string;
+  estimatedVolumeList?: string;
 
   // Style props
   pageBg?: string;
@@ -103,11 +108,7 @@ export interface FormData {
   additionalInfo: string;
 }
 
-export interface ValidationErrors {
-  contactName?: string;
-  email?: string;
-  phone?: string;
-}
+export type ValidationErrors = SiteFormErrors;
 
 export interface Member {
   member?: {
@@ -151,6 +152,34 @@ export interface Member {
   };
 }
 
+const DEFAULT_VOLUME_OPTIONS =
+  'Under $1,000\n$1,000 - $5,000\n$5,000 - $10,000\n$10,000 - $25,000\n$25,000 - $50,000\nOver $50,000';
+
+const StatusIcon: FC<{ kind: 'success' | 'pending' | 'rejected' }> = ({ kind }) => (
+  <div
+    className={`${styles.statusIcon} ${
+      kind === 'success' ? styles.statusSuccess : kind === 'pending' ? styles.statusPending : styles.statusRejected
+    }`}
+    aria-hidden="true"
+  >
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+      {kind === 'success' && <polyline points="5 12.5 10 17.5 19 7" />}
+      {kind === 'pending' && (
+        <>
+          <circle cx="12" cy="12" r="8.5" />
+          <polyline points="12 7.5 12 12 15 14" />
+        </>
+      )}
+      {kind === 'rejected' && (
+        <>
+          <line x1="7" y1="7" x2="17" y2="17" />
+          <line x1="17" y1="7" x2="7" y2="17" />
+        </>
+      )}
+    </svg>
+  </div>
+);
+
 // ─── Component ───────────────────────────────────────────────────────────────
 
 const CustomElement: FC<Props> = ({
@@ -166,6 +195,7 @@ const CustomElement: FC<Props> = ({
   showContactName = 'true',
   showEmail = 'true',
   showPhone = 'true',
+  defaultPhoneCountry = 'US',
   showResaleCertificate = 'false',
   showTaxId = 'false',
   showProductCategories = 'false',
@@ -177,8 +207,8 @@ const CustomElement: FC<Props> = ({
   successMessage = 'Thank you for your interest in becoming a wholesale partner. Our team will review your application and contact you within 2-3 business days.',
   successTitle = '',
   // Style props with defaults
-  pageBg = '#f8f9fa',
-  formBg = '#ffffff',
+  pageBg = 'transparent',
+  formBg = 'transparent',
   titleColor = '#333333',
   labelColor = '#333333',
   inputBg = '#ffffff',
@@ -222,6 +252,7 @@ const CustomElement: FC<Props> = ({
   showProductInterestHeader = 'true',
   showAdditionalInfoHeader = 'true',
   hearAboutUsList = 'Search Engine\nSocial Media\nReferral\nTrade Show\nIndustry Publication\nExisting Customer\nOther',
+  estimatedVolumeList = DEFAULT_VOLUME_OPTIONS,
 }) => {
 
   // ── Active labels (translation + overrides) ──────────────────────────────
@@ -270,6 +301,15 @@ const CustomElement: FC<Props> = ({
   const effectiveSubmitLabel = submitButtonText || currentLabels.submitButton;
 
   // ── Inline style helpers ─────────────────────────────────────────────────
+  const rootStyle = {
+    backgroundColor: pageBg,
+    '--rf-accent': buttonBg,
+    '--rf-error': errorColor,
+    '--rf-success': successColor,
+  } as React.CSSProperties;
+
+  const toaster = <Toaster position="top-center" richColors closeButton />;
+
   const inputStyle: React.CSSProperties = {
     backgroundColor: inputBg,
     color: inputTextColor,
@@ -369,6 +409,12 @@ const CustomElement: FC<Props> = ({
 
   const toBool = (prop: string) => prop !== 'false';
 
+  // Submission problems show as a toast; field-level errors stay inline.
+  const showError = (message: string) => {
+    setSubmitError(message);
+    toast.error(message);
+  };
+
   const cleanFormData = (data: FormData): Partial<FormData> => {
     const cleaned: Partial<FormData> = {};
 
@@ -408,10 +454,10 @@ const CustomElement: FC<Props> = ({
     .map(cat => cat.trim())
     .filter(cat => cat.length > 0);
 
-  const volumeOptions = [
-    'Under $1,000', '$1,000 - $5,000', '$5,000 - $10,000',
-    '$10,000 - $25,000', '$25,000 - $50,000', 'Over $50,000',
-  ];
+  const volumeOptions = (estimatedVolumeList || DEFAULT_VOLUME_OPTIONS)
+    .split('\n')
+    .map(opt => opt.trim())
+    .filter(opt => opt.length > 0);
 
   const hearAboutOptions = hearAboutUsList
     .split('\n')
@@ -439,7 +485,7 @@ const CustomElement: FC<Props> = ({
   };
 
   const validateForm = (): boolean => {
-    const errors = validateSiteForm(formData, { contactName: toBool(showContactName), email: toBool(showEmail), phone: toBool(showPhone) }, currentValidation);
+    const errors = validateSiteForm(formData, { contactName: toBool(showContactName), email: toBool(showEmail), phone: toBool(showPhone), website: toBool(showWebsite) }, currentValidation);
 
     setValidationErrors(errors);
     return Object.keys(errors).length === 0;
@@ -452,13 +498,13 @@ const CustomElement: FC<Props> = ({
     if (existingApplication) {
       const status = existingApplication.status || 'pending';
       if (status === 'approved') {
-        setSubmitError(currentLabels.approvedError);
+        showError(currentLabels.approvedError);
       } else if (status === 'pending') {
-        setSubmitError(currentLabels.pendingError);
+        showError(currentLabels.pendingError);
       } else if (status === 'rejected') {
-        setSubmitError(currentLabels.rejectedError);
+        showError(currentLabels.rejectedError);
       } else {
-        setSubmitError(currentLabels.existingError);
+        showError(currentLabels.existingError);
       }
       return;
     }
@@ -466,7 +512,7 @@ const CustomElement: FC<Props> = ({
     // Applications must belong to a logged-in member so approval can find their contact.
     const memberEmail = getMemberEmail(memberData);
     if (!memberData?.member?._id || !memberEmail) {
-      setSubmitError(currentValidation.loginRequired);
+      showError(currentValidation.loginRequired);
       return;
     }
 
@@ -477,8 +523,9 @@ const CustomElement: FC<Props> = ({
     try {
       await saveToWixCollection({ ...formData, email: memberEmail }, memberData);
       setIsSubmitted(true);
+      toast.success(successTitle || currentLabels.successTitle);
     } catch {
-      setSubmitError(currentLabels.submissionError);
+      showError(currentLabels.submissionError);
     } finally {
       setIsLoading(false);
     }
@@ -489,8 +536,8 @@ const CustomElement: FC<Props> = ({
   const fetchMember = async () => {
     try {
       setIsLoadingMember(true);
-      // Arrives as JSON from /api/pricing, so dates are strings, matching the local Member shape.
-      const member = normalizeMember(await getCurrentMember()) as Member | null;
+      // Read the member client-side (like the Editor component); null when logged out or in the editor.
+      const member = (await loadSiteMember()) as Member | null;
 
       if (member) {
         setMemberData(member);
@@ -509,8 +556,9 @@ const CustomElement: FC<Props> = ({
         setExistingApplication(null);
         setIsApprovedMember(false);
       }
-    } catch {
-      setSubmitError(currentLabels.submissionError);
+    } catch (error) {
+      // A failed lookup isn't a submission error; the form still works and submit re-checks login.
+      console.warn('[request-form] member lookup failed', error);
       setFormData(getInitialFormData(null));
       setIsApprovedMember(false);
     } finally {
@@ -525,11 +573,25 @@ const CustomElement: FC<Props> = ({
   
   if (isSubmitted) {
     return (
-      <div className={styles.root} style={{ backgroundColor: pageBg }}>
-        <div className={styles.successMessage} style={{ backgroundColor: formBg, borderRadius: `${formBorderRadius}px`, color: successColor }}>
-          <div className={styles.successIcon}>✅</div>
+      <div className={styles.root} style={rootStyle}>
+        {toaster}
+        <div className={styles.successMessage} style={{ backgroundColor: formBg, borderRadius: `${formBorderRadius}px` }}>
+          <StatusIcon kind="success" />
           <h2 style={{ color: titleColor, font: titleFont || undefined }}>{successTitle || currentLabels.successTitle}</h2>
           <p style={{ color: labelColor }}>{successMessage}</p>
+          <button
+            type="button"
+            onClick={goBack}
+            className={`${styles.submitButton} ${styles.backButton}`}
+            style={{
+              backgroundColor: buttonBg,
+              color: buttonTextColor,
+              borderRadius: `${buttonBorderRadius}px`,
+              font: buttonFont || undefined,
+            }}
+          >
+            {currentLabels.backButton || 'Back'}
+          </button>
         </div>
       </div>
     );
@@ -540,9 +602,10 @@ const CustomElement: FC<Props> = ({
 
     if (status === 'approved') {
       return (
-        <div className={styles.root} style={{ backgroundColor: pageBg }}>
+        <div className={styles.root} style={rootStyle}>
+        {toaster}
           <div className={styles.successMessage} style={{ backgroundColor: formBg, borderRadius: `${formBorderRadius}px` }}>
-            <div className={styles.successIcon}>✅</div>
+            <StatusIcon kind="success" />
             <h2 style={{ color: titleColor, font: titleFont || undefined }}>{currentLabels.alreadyApprovedTitle}</h2>
             <p style={{ color: labelColor }}>{currentLabels.alreadyApprovedMsg}</p>
           </div>
@@ -550,12 +613,13 @@ const CustomElement: FC<Props> = ({
       );
     } else if (status === 'pending') {
       return (
-        <div className={styles.root} style={{ backgroundColor: pageBg }}>
+        <div className={styles.root} style={rootStyle}>
+        {toaster}
           <div className={styles.successMessage} style={{ backgroundColor: formBg, borderRadius: `${formBorderRadius}px` }}>
-            <div className={styles.successIcon}>⏳</div>
+            <StatusIcon kind="pending" />
             <h2 style={{ color: titleColor, font: titleFont || undefined }}>{currentLabels.pendingTitle}</h2>
             <p style={{ color: labelColor }}>{currentLabels.pendingMsg}</p>
-            <p style={{ marginTop: '1rem', fontSize: '0.9em', color: labelColor, opacity: 0.7 }}>
+            <p className={styles.statusMeta} style={{ color: labelColor }}>
               {currentLabels.submittedOn} {new Date(existingApplication.submissionDate).toLocaleDateString()}
             </p>
           </div>
@@ -563,9 +627,10 @@ const CustomElement: FC<Props> = ({
       );
     } else if (status === 'rejected') {
       return (
-        <div className={styles.root} style={{ backgroundColor: pageBg }}>
+        <div className={styles.root} style={rootStyle}>
+        {toaster}
           <div className={styles.successMessage} style={{ backgroundColor: formBg, borderRadius: `${formBorderRadius}px` }}>
-            <div className={styles.successIcon}>❌</div>
+            <StatusIcon kind="rejected" />
             <h2 style={{ color: titleColor, font: titleFont || undefined }}>{currentLabels.rejectedTitle}</h2>
             <p style={{ color: labelColor }}>{currentLabels.rejectedMsg}</p>
           </div>
@@ -584,22 +649,21 @@ const CustomElement: FC<Props> = ({
   const hasAdditionalInfoFields = toBool(showHearAboutUs) || toBool(showAdditionalInfo);
 
   return (
-    <div className={styles.root} style={{ backgroundColor: pageBg }}>
-      <h1
-        className={styles.display_name}
-        style={{ color: titleColor, font: titleFont || undefined }}
-      >
-        {effectiveTitle}
-      </h1>
+    <div className={styles.root} style={rootStyle}>
+        {toaster}
       <div className={styles.formContainer}>
         <div className={styles.form} style={{ backgroundColor: formBg, borderRadius: `${formBorderRadius}px` }}>
-
-          {submitError && (
-            <div className={styles.errorMessage} style={{ color: errorColor, borderColor: errorColor }}>
-              <span className={styles.errorIcon}>❌</span>
-              {submitError}
-            </div>
-          )}
+          <header className={styles.formHeader}>
+            <h1
+              className={styles.display_name}
+              style={{ color: titleColor, font: titleFont || undefined }}
+            >
+              {effectiveTitle}
+            </h1>
+            {benefitsText && (
+              <p className={styles.benefitsText} style={{ color: labelColor }}>{benefitsText}</p>
+            )}
+          </header>
 
           {hasBusinessInfoFields && (
             <div className={styles.section}>
@@ -705,10 +769,15 @@ const CustomElement: FC<Props> = ({
                       type="url"
                       value={formData.website}
                       onChange={(e) => handleInputChange('website', e.target.value)}
-                      className={styles.input}
+                      className={`${styles.input} ${validationErrors.website ? styles.inputError : ''}`}
                       placeholder="https://yourwebsite.com"
                       style={inputStyle}
+                      aria-invalid={Boolean(validationErrors.website) || undefined}
+                      aria-describedby={validationErrors.website ? 'website-error' : undefined}
                     />
+                    {validationErrors.website && (
+                      <div id="website-error" className={styles.errorText} style={{ color: errorColor }}>{validationErrors.website}</div>
+                    )}
                   </div>
                 )}
               </div>
@@ -754,7 +823,7 @@ const CustomElement: FC<Props> = ({
                       readOnly
                       aria-readonly="true"
                       className={`${styles.input} ${styles.inputReadOnly} ${validationErrors.email ? styles.inputError : ''}`}
-                      placeholder={memberData?.member?._id ? '' : currentValidation.emailRequired}
+                      placeholder={memberData?.member?._id ? '' : currentLabels.email}
                       style={inputStyle}
                     />
                     {validationErrors.email && (
@@ -770,17 +839,26 @@ const CustomElement: FC<Props> = ({
                     <label htmlFor="phone" className={styles.required} style={labelStyle}>
                       {currentLabels.phone}
                     </label>
-                    <input
+                    <PhoneField
                       id="phone"
-                      type="tel"
+                      locale={currentLang}
+                      countryLabel={currentLabels.countryCode}
+                      defaultCountry={defaultPhoneCountry}
                       value={formData.phone}
-                      onChange={(e) => handleInputChange('phone', e.target.value)}
-                      className={`${styles.input} ${validationErrors.phone ? styles.inputError : ''}`}
-                      placeholder="(555) 123-4567"
-                      style={inputStyle}
+                      onChange={(value) => handleInputChange('phone', value)}
+                      invalid={Boolean(validationErrors.phone)}
+                      describedBy={validationErrors.phone ? 'phone-error' : undefined}
+                      countryProps={{
+                        className: `${styles.input} ${validationErrors.phone ? styles.inputError : ''}`,
+                        style: inputStyle,
+                      }}
+                      inputProps={{
+                        className: `${styles.input} ${validationErrors.phone ? styles.inputError : ''}`,
+                        style: inputStyle,
+                      }}
                     />
                     {validationErrors.phone && (
-                      <div className={styles.errorText} style={{ color: errorColor }}>{validationErrors.phone}</div>
+                      <div id="phone-error" className={styles.errorText} style={{ color: errorColor }}>{validationErrors.phone}</div>
                     )}
                   </div>
                 </div>
@@ -970,6 +1048,7 @@ const customElement = reactToWebComponent(
       showContactName: 'string',
       showEmail: 'string',
       showPhone: 'string',
+      defaultPhoneCountry: 'string',
       showResaleCertificate: 'string',
       showTaxId: 'string',
       showProductCategories: 'string',
@@ -1027,6 +1106,7 @@ const customElement = reactToWebComponent(
       showProductInterestHeader: 'string',
       showAdditionalInfoHeader: 'string',
       hearAboutUsList: 'string',
+      estimatedVolumeList: 'string',
     },
   }
 );

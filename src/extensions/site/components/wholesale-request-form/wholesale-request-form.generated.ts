@@ -66,6 +66,11 @@ export const editorElement = {
       "dataType": "text",
       "text": {}
     },
+    "estimatedVolumeList": {
+      "displayName": "Estimated Volume List",
+      "dataType": "text",
+      "text": {}
+    },
     "onClick": {
       "displayName": "On Click",
       "dataType": "function",
@@ -167,6 +172,11 @@ export const editorElement = {
     "showPhone": {
       "displayName": "Show Phone",
       "dataType": "booleanValue"
+    },
+    "defaultPhoneCountry": {
+      "displayName": "Default Phone Country",
+      "dataType": "text",
+      "text": {}
     },
     "showResaleCertificate": {
       "displayName": "Show Resale Certificate",
@@ -325,13 +335,17 @@ export const editorElement = {
         },
         "cssProperties": {
           "font": {
-            "defaultValue": "700 26px/1.25 Arial,sans-serif"
+            "defaultValue": "700 28px/1.25 Arial,sans-serif"
           },
           "lineHeight": {},
-          "letterSpacing": {},
+          "letterSpacing": {
+            "defaultValue": "-0.01em"
+          },
           "textDecorationLine": {},
           "textTransform": {},
-          "textAlign": {},
+          "textAlign": {
+            "defaultValue": "center"
+          },
           "textShadow": {},
           "color": {},
           "marginTop": {
@@ -373,10 +387,12 @@ export const editorElement = {
           "letterSpacing": {},
           "textDecorationLine": {},
           "textTransform": {},
-          "textAlign": {},
+          "textAlign": {
+            "defaultValue": "center"
+          },
           "textShadow": {},
           "color": {
-            "defaultValue": "#42526e"
+            "defaultValue": "#6b7280"
           },
           "marginTop": {
             "defaultValue": "0"
@@ -385,10 +401,10 @@ export const editorElement = {
             "defaultValue": "0"
           },
           "marginInlineStart": {
-            "defaultValue": "0"
+            "defaultValue": "auto"
           },
           "marginInlineEnd": {
-            "defaultValue": "0"
+            "defaultValue": "auto"
           },
           "display": {
             "display": {
@@ -413,35 +429,35 @@ export const editorElement = {
         },
         "cssProperties": {
           "background": {
-            "defaultValue": "#edf4fc"
+            "defaultValue": "#eef1fe"
           },
           "borderTop": {},
           "borderBottom": {},
           "borderInlineStart": {},
           "borderInlineEnd": {},
           "paddingTop": {
-            "defaultValue": "1rem"
+            "defaultValue": "2rem"
           },
           "paddingBottom": {
-            "defaultValue": "1rem"
+            "defaultValue": "2rem"
           },
           "paddingInlineStart": {
-            "defaultValue": "1rem"
+            "defaultValue": "1.5rem"
           },
           "paddingInlineEnd": {
-            "defaultValue": "1rem"
+            "defaultValue": "1.5rem"
           },
           "borderStartStartRadius": {
-            "defaultValue": "8px"
+            "defaultValue": "12px"
           },
           "borderStartEndRadius": {
-            "defaultValue": "8px"
+            "defaultValue": "12px"
           },
           "borderEndStartRadius": {
-            "defaultValue": "8px"
+            "defaultValue": "12px"
           },
           "borderEndEndRadius": {
-            "defaultValue": "8px"
+            "defaultValue": "12px"
           },
           "boxShadow": {},
           "width": {},
@@ -521,9 +537,11 @@ export const editorElement = {
                 "textTransform": {},
                 "textAlign": {},
                 "textShadow": {},
-                "color": {},
+                "color": {
+                  "defaultValue": "#4b5270"
+                },
                 "marginTop": {
-                  "defaultValue": "0"
+                  "defaultValue": "1rem"
                 },
                 "marginBottom": {
                   "defaultValue": "0"
@@ -544,6 +562,105 @@ export const editorElement = {
                 }
               }
             }
+          },
+          "wholesaleRequestFormBackButton": {
+            "elementType": "inlineElement",
+            "inlineElement": {
+              "selector": ".wholesale-request-form-back-button",
+              "displayName": "Back Button",
+              "behaviors": {
+                "removable": true,
+                "selectable": false
+              },
+              "cssProperties": {
+                "color": {
+                  "defaultValue": "#fff"
+                },
+                "background": {
+                  "defaultValue": "#4361ee"
+                },
+                "borderTop": {
+                  "defaultValue": "1px solid transparent"
+                },
+                "borderBottom": {
+                  "defaultValue": "1px solid transparent"
+                },
+                "borderInlineStart": {
+                  "defaultValue": "1px solid transparent"
+                },
+                "borderInlineEnd": {
+                  "defaultValue": "1px solid transparent"
+                },
+                "paddingTop": {
+                  "defaultValue": "0.875rem"
+                },
+                "paddingBottom": {
+                  "defaultValue": "0.875rem"
+                },
+                "paddingInlineStart": {
+                  "defaultValue": "1.25rem"
+                },
+                "paddingInlineEnd": {
+                  "defaultValue": "1.25rem"
+                },
+                "borderStartStartRadius": {
+                  "defaultValue": "10px"
+                },
+                "borderStartEndRadius": {
+                  "defaultValue": "10px"
+                },
+                "borderEndStartRadius": {
+                  "defaultValue": "10px"
+                },
+                "borderEndEndRadius": {
+                  "defaultValue": "10px"
+                },
+                "boxShadow": {
+                  "statesDefaultValues": {
+                    "disabled": "none"
+                  }
+                },
+                "width": {},
+                "height": {},
+                "overflow": {},
+                "mixBlendMode": {},
+                "marginTop": {
+                  "defaultValue": "1.5rem"
+                },
+                "marginBottom": {},
+                "marginInlineStart": {},
+                "marginInlineEnd": {},
+                "display": {
+                  "display": {
+                    "displayValues": [
+                      "none",
+                      "inlineBlock"
+                    ]
+                  }
+                },
+                "font": {
+                  "defaultValue": "700 16px/1.5 Arial,sans-serif"
+                },
+                "lineHeight": {},
+                "letterSpacing": {},
+                "textDecorationLine": {},
+                "textTransform": {},
+                "textAlign": {},
+                "textShadow": {}
+              },
+              "states": {
+                "hover": {
+                  "displayName": "Hover",
+                  "className": "wholesale-request-form-back-button--hover",
+                  "pseudoClass": "hover"
+                },
+                "disabled": {
+                  "displayName": "Disabled",
+                  "className": "wholesale-request-form-back-button--disabled",
+                  "pseudoClass": "disabled"
+                }
+              }
+            }
           }
         }
       }
@@ -560,14 +677,16 @@ export const editorElement = {
         "cssProperties": {
           "background": {},
           "borderTop": {},
-          "borderBottom": {},
+          "borderBottom": {
+            "defaultValue": "1px solid var(--line)"
+          },
           "borderInlineStart": {},
           "borderInlineEnd": {},
           "paddingTop": {
             "defaultValue": "0"
           },
           "paddingBottom": {
-            "defaultValue": "0"
+            "defaultValue": "0.625rem"
           },
           "paddingInlineStart": {
             "defaultValue": "0"
@@ -586,7 +705,7 @@ export const editorElement = {
           "mixBlendMode": {},
           "marginTop": {},
           "marginBottom": {
-            "defaultValue": "0.75rem"
+            "defaultValue": "1.25rem"
           },
           "marginInlineStart": {},
           "marginInlineEnd": {},
@@ -662,22 +781,22 @@ export const editorElement = {
           "textAlign": {},
           "textShadow": {},
           "color": {
-            "defaultValue": "#172b4d"
+            "defaultValue": "#1f2440"
           },
           "background": {
             "defaultValue": "#fff"
           },
           "borderTop": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "borderBottom": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "borderInlineStart": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "borderInlineEnd": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "paddingTop": {
             "defaultValue": "0.75rem"
@@ -686,24 +805,28 @@ export const editorElement = {
             "defaultValue": "0.75rem"
           },
           "paddingInlineStart": {
-            "defaultValue": "0.75rem"
+            "defaultValue": "0.875rem"
           },
           "paddingInlineEnd": {
-            "defaultValue": "0.75rem"
+            "defaultValue": "0.875rem"
           },
           "borderStartStartRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
           "borderStartEndRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
           "borderEndStartRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
           "borderEndEndRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
-          "boxShadow": {},
+          "boxShadow": {
+            "statesDefaultValues": {
+              "focus": "0 0 0 3px var(--ring)"
+            }
+          },
           "width": {},
           "height": {},
           "overflow": {},
@@ -810,22 +933,22 @@ export const editorElement = {
           "textAlign": {},
           "textShadow": {},
           "color": {
-            "defaultValue": "#172b4d"
+            "defaultValue": "#1f2440"
           },
           "background": {
             "defaultValue": "#fff"
           },
           "borderTop": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "borderBottom": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "borderInlineStart": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "borderInlineEnd": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "paddingTop": {
             "defaultValue": "0.75rem"
@@ -834,24 +957,28 @@ export const editorElement = {
             "defaultValue": "0.75rem"
           },
           "paddingInlineStart": {
-            "defaultValue": "0.75rem"
+            "defaultValue": "0.875rem"
           },
           "paddingInlineEnd": {
-            "defaultValue": "0.75rem"
+            "defaultValue": "2.5rem"
           },
           "borderStartStartRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
           "borderStartEndRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
           "borderEndStartRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
           "borderEndEndRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
-          "boxShadow": {},
+          "boxShadow": {
+            "statesDefaultValues": {
+              "focus": "0 0 0 3px var(--ring)"
+            }
+          },
           "width": {},
           "height": {},
           "overflow": {},
@@ -924,19 +1051,45 @@ export const editorElement = {
           "marginBottom": {},
           "marginInlineStart": {},
           "marginInlineEnd": {},
-          "background": {},
-          "borderTop": {},
-          "borderBottom": {},
-          "borderInlineStart": {},
-          "borderInlineEnd": {},
-          "paddingTop": {},
-          "paddingBottom": {},
-          "paddingInlineStart": {},
-          "paddingInlineEnd": {},
-          "borderStartStartRadius": {},
-          "borderStartEndRadius": {},
-          "borderEndStartRadius": {},
-          "borderEndEndRadius": {},
+          "background": {
+            "defaultValue": "#fff"
+          },
+          "borderTop": {
+            "defaultValue": "1px solid #dde2ec"
+          },
+          "borderBottom": {
+            "defaultValue": "1px solid #dde2ec"
+          },
+          "borderInlineStart": {
+            "defaultValue": "1px solid #dde2ec"
+          },
+          "borderInlineEnd": {
+            "defaultValue": "1px solid #dde2ec"
+          },
+          "paddingTop": {
+            "defaultValue": "0.75rem"
+          },
+          "paddingBottom": {
+            "defaultValue": "0.75rem"
+          },
+          "paddingInlineStart": {
+            "defaultValue": "0.875rem"
+          },
+          "paddingInlineEnd": {
+            "defaultValue": "0.875rem"
+          },
+          "borderStartStartRadius": {
+            "defaultValue": "10px"
+          },
+          "borderStartEndRadius": {
+            "defaultValue": "10px"
+          },
+          "borderEndStartRadius": {
+            "defaultValue": "10px"
+          },
+          "borderEndEndRadius": {
+            "defaultValue": "10px"
+          },
           "boxShadow": {},
           "width": {},
           "height": {},
@@ -945,7 +1098,7 @@ export const editorElement = {
           "flexDirection": {},
           "justifyContent": {},
           "alignItems": {
-            "defaultValue": "baseline"
+            "defaultValue": "center"
           },
           "alignSelf": {}
         },
@@ -978,10 +1131,18 @@ export const editorElement = {
                 "height": {},
                 "overflow": {},
                 "mixBlendMode": {},
-                "marginTop": {},
-                "marginBottom": {},
-                "marginInlineStart": {},
-                "marginInlineEnd": {},
+                "marginTop": {
+                  "defaultValue": "0"
+                },
+                "marginBottom": {
+                  "defaultValue": "0"
+                },
+                "marginInlineStart": {
+                  "defaultValue": "0"
+                },
+                "marginInlineEnd": {
+                  "defaultValue": "0"
+                },
                 "display": {
                   "display": {
                     "displayValues": [
@@ -1039,22 +1200,22 @@ export const editorElement = {
           "textAlign": {},
           "textShadow": {},
           "color": {
-            "defaultValue": "#172b4d"
+            "defaultValue": "#1f2440"
           },
           "background": {
             "defaultValue": "#fff"
           },
           "borderTop": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "borderBottom": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "borderInlineStart": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "borderInlineEnd": {
-            "defaultValue": "1px solid #718096"
+            "defaultValue": "1px solid #dde2ec"
           },
           "paddingTop": {
             "defaultValue": "0.75rem"
@@ -1063,24 +1224,28 @@ export const editorElement = {
             "defaultValue": "0.75rem"
           },
           "paddingInlineStart": {
-            "defaultValue": "0.75rem"
+            "defaultValue": "0.875rem"
           },
           "paddingInlineEnd": {
-            "defaultValue": "0.75rem"
+            "defaultValue": "0.875rem"
           },
           "borderStartStartRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
           "borderStartEndRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
           "borderEndStartRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
           "borderEndEndRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "8px"
           },
-          "boxShadow": {},
+          "boxShadow": {
+            "statesDefaultValues": {
+              "focus": "0 0 0 3px var(--ring)"
+            }
+          },
           "width": {},
           "height": {},
           "overflow": {},
@@ -1137,10 +1302,7 @@ export const editorElement = {
             "defaultValue": "#fff"
           },
           "background": {
-            "defaultValue": "#1554b0",
-            "statesDefaultValues": {
-              "hover": "#0d428e"
-            }
+            "defaultValue": "#4361ee"
           },
           "borderTop": {
             "defaultValue": "1px solid transparent"
@@ -1167,18 +1329,22 @@ export const editorElement = {
             "defaultValue": "1.25rem"
           },
           "borderStartStartRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "10px"
           },
           "borderStartEndRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "10px"
           },
           "borderEndStartRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "10px"
           },
           "borderEndEndRadius": {
-            "defaultValue": "6px"
+            "defaultValue": "10px"
           },
-          "boxShadow": {},
+          "boxShadow": {
+            "statesDefaultValues": {
+              "disabled": "none"
+            }
+          },
           "width": {},
           "height": {},
           "overflow": {},
@@ -1223,49 +1389,51 @@ export const editorElement = {
   },
   "cssProperties": {
     "background": {
-      "defaultValue": "#fff"
+      "defaultValue": "transparent"
     },
     "borderTop": {
-      "defaultValue": "1px solid #c9d2de"
+      "defaultValue": "0 solid transparent"
     },
     "borderBottom": {
-      "defaultValue": "1px solid #c9d2de"
+      "defaultValue": "0 solid transparent"
     },
     "borderInlineStart": {
-      "defaultValue": "1px solid #c9d2de"
+      "defaultValue": "0 solid transparent"
     },
     "borderInlineEnd": {
-      "defaultValue": "1px solid #c9d2de"
+      "defaultValue": "0 solid transparent"
     },
     "paddingTop": {
-      "defaultValue": "1.5rem"
+      "defaultValue": "2rem"
     },
     "paddingBottom": {
-      "defaultValue": "1.5rem"
+      "defaultValue": "2rem"
     },
     "paddingInlineStart": {
-      "defaultValue": "1.5rem"
+      "defaultValue": "2rem"
     },
     "paddingInlineEnd": {
-      "defaultValue": "1.5rem"
+      "defaultValue": "2rem"
     },
     "borderStartStartRadius": {
-      "defaultValue": "12px"
+      "defaultValue": "16px"
     },
     "borderStartEndRadius": {
-      "defaultValue": "12px"
+      "defaultValue": "16px"
     },
     "borderEndStartRadius": {
-      "defaultValue": "12px"
+      "defaultValue": "16px"
     },
     "borderEndEndRadius": {
-      "defaultValue": "12px"
+      "defaultValue": "16px"
     },
-    "boxShadow": {},
+    "boxShadow": {
+      "defaultValue": "none"
+    },
     "overflow": {},
     "mixBlendMode": {},
     "gap": {
-      "defaultValue": "1rem"
+      "defaultValue": "1.25rem"
     },
     "flexDirection": {
       "defaultValue": "column"
@@ -1273,5 +1441,21 @@ export const editorElement = {
     "justifyContent": {},
     "alignItems": {}
   },
-  "cssCustomProperties": {}
+  "cssCustomProperties": {
+    "accent": {
+      "displayName": "Accent",
+      "defaultValue": "#4361ee",
+      "cssPropertyType": "color"
+    },
+    "ring": {
+      "displayName": "Ring",
+      "defaultValue": "rgba(67,97,238,0.18)",
+      "cssPropertyType": "color"
+    },
+    "line": {
+      "displayName": "Line",
+      "defaultValue": "#eceef3",
+      "cssPropertyType": "color"
+    }
+  }
 } as EditorElement;

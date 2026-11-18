@@ -1,18 +1,23 @@
-import React, { useState, type FormEvent } from "react";
+import React, { useEffect, useState, type FormEvent } from "react";
 import classNames from "classnames";
-import { useIsEditMode } from "@wix/react-component-utils";
+import { Toaster, toast } from "sonner";
 import {
   fieldLabels,
   validationMessages,
 } from "../../../../site/wholesale-translations";
-import { validateSiteForm } from "../../../../site/wholesale-form";
+import {
+  validateSiteForm,
+  type SiteFormErrors,
+} from "../../../../site/wholesale-form";
 import {
   emptyForm,
   useWholesaleApplication,
   type ApplicationFormData,
 } from "../../../../site/use-wholesale-application";
-import type { WholesaleRequestFormProps } from "./wholesale-request-form.props";
+import { defaultProps, type WholesaleRequestFormProps } from "./wholesale-request-form.props";
 import styles from "./wholesale-request-form.module.css";
+import { goBack } from "../../../../site/go-back";
+import { PhoneField } from "../../../../site/phone-field";
 
 type Field = {
   key: Exclude<keyof ApplicationFormData, "interestedProducts">;
@@ -20,7 +25,13 @@ type Field = {
   visible?: boolean;
   type?: string;
   options?: string[];
+  placeholder?: string;
+  /** First, empty option of a select. */
+  prompt?: string;
 };
+
+// Fields whose casing matters; every other text field gets a capital first letter.
+const KEEP_CASE = ["email", "website", "phone"];
 
 export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
   const {
@@ -37,6 +48,7 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
     successMessage,
     productCategoriesList = "",
     hearAboutUsList = "",
+    estimatedVolumeList = defaultProps.estimatedVolumeList,
     onClick,
     onMouseIn,
     onMouseOut,
@@ -44,13 +56,10 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
     onBlur,
     onChange,
   } = props;
-  const editMode = useIsEditMode();
-  const state = useWholesaleApplication(!editMode);
-  const [errors, setErrors] = useState<{
-    contactName?: string;
-    email?: string;
-    phone?: string;
-  }>({});
+  // Always load the member, like the widget. useIsEditMode() reported "editor" on the
+  // live site, which skipped the member lookup and left the email empty.
+  const state = useWholesaleApplication(true);
+  const [errors, setErrors] = useState<SiteFormErrors>({});
   const labels = fieldLabels[language] || fieldLabels["en"]!;
   const validation = validationMessages[language] || validationMessages["en"]!;
   const parts = elementProps;
@@ -73,11 +82,13 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
           key: "businessName",
           visible: props.showBusinessName,
           label: props.businessNameLabel || labels["businessName"]!,
+          placeholder: labels["businessName"],
         },
         {
           key: "businessType",
           visible: props.showBusinessType,
           label: props.businessTypeLabel || labels["businessType"]!,
+          prompt: labels["selectBusinessType"],
           options: [
             "Retail Store",
             "Online Retailer",
@@ -93,6 +104,7 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
           key: "yearsInBusiness",
           visible: props.showYearsInBusiness,
           label: props.yearsInBusinessLabel || labels["yearsInBusiness"]!,
+          prompt: labels["selectYears"],
           options: [
             "Less than 1 year",
             "1-2 years",
@@ -106,6 +118,7 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
           key: "annualRevenue",
           visible: props.showAnnualRevenue,
           label: props.annualRevenueLabel || labels["annualRevenue"]!,
+          prompt: labels["selectRevenue"],
           options: [
             "Under $100K",
             "$100K - $500K",
@@ -120,12 +133,14 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
           visible: props.showNumberOfLocations,
           label: props.numberOfLocationsLabel || labels["numberOfLocations"]!,
           type: "number",
+          placeholder: "e.g., 1",
         },
         {
           key: "website",
           visible: props.showWebsite,
           label: props.websiteLabel || labels["website"]!,
           type: "url",
+          placeholder: "https://yourwebsite.com",
         },
       ],
     },
@@ -137,6 +152,7 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
           key: "contactName",
           visible: props.showContactName,
           label: props.contactNameLabel || labels["contactName"]!,
+          placeholder: labels["contactName"],
         },
         {
           key: "email",
@@ -160,11 +176,13 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
           key: "resaleCertificate",
           visible: props.showResaleCertificate,
           label: props.resaleCertificateLabel || labels["resaleCertificate"]!,
+          placeholder: labels["resaleCertificate"],
         },
         {
           key: "taxId",
           visible: props.showTaxId,
           label: props.taxIdLabel || labels["taxId"]!,
+          placeholder: "XX-XXXXXXX",
         },
       ],
     },
@@ -177,14 +195,8 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
           key: "estimatedMonthlyVolume",
           visible: props.showEstimatedVolume,
           label: props.estimatedVolumeLabel || labels["estimatedVolume"]!,
-          options: [
-            "Under $1,000",
-            "$1,000 - $5,000",
-            "$5,000 - $10,000",
-            "$10,000 - $25,000",
-            "$25,000 - $50,000",
-            "Over $50,000",
-          ],
+          prompt: labels["selectVolume"],
+          options: options(estimatedVolumeList || defaultProps.estimatedVolumeList),
         },
       ],
     },
@@ -204,26 +216,34 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
           label:
             props.additionalInfoFieldLabel || labels["additionalInfoField"]!,
           type: "textarea",
+          placeholder: labels["additionalInfoField"],
         },
       ],
     },
   ];
 
   function update(key: Field["key"], value: string) {
+    if (!KEEP_CASE.includes(key))
+      value = value.charAt(0).toUpperCase() + value.slice(1);
     state.setData((previous) => ({ ...previous, [key]: value }));
     setErrors((previous) => ({ ...previous, [key]: undefined }));
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (editMode) return;
+    if (state.loading || state.submitting || state.error) return;
+    // No login gate: visitors the site doesn't recognise as members apply as guests
+    // with the email they type (see submitGuestApplication).
     const errors = validateSiteForm(
       state.data,
       {
         contactName: props.showContactName !== false,
         email: props.showEmail !== false,
         phone: props.showPhone !== false,
+        website: Boolean(props.showWebsite),
       },
-      validation,
+      // The email is typed here, so an empty email asks for the login email
+      // instead of "Kindly login to enter your email".
+      { ...validation, emailRequired: validation["emailHint"]! },
     );
     setErrors(errors);
     if (Object.keys(errors).length) return;
@@ -250,12 +270,17 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
       : state.status === "rejected"
         ? labels["rejectedMsg"]
         : labels["pendingMsg"];
-  const showStatus = Boolean(state.application) && !editMode;
-  const formError =
-    state.error ||
-    (!editMode && !state.loading && !state.member
-      ? validation["loginRequired"]
-      : "");
+  const showStatus = Boolean(state.application);
+  // Load and submit failures show as a toast, as in the widget.
+  useEffect(() => {
+    if (state.error) toast.error(labels["submissionError"]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.error]);
+  useEffect(() => {
+    if (state.submitted) toast.success(successTitle || labels["successTitle"]);
+    // Only fire when the submission completes, not when labels change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.submitted]);
   return (
     <div
       id={id}
@@ -269,6 +294,7 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
         className,
       )}
     >
+      <Toaster position="top-center" richColors closeButton />
       <h2
         {...parts?.heading}
         className={classNames(
@@ -320,9 +346,45 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
         >
           {statusMessage}
         </p>
+        <p
+          {...parts?.statusMessage}
+          hidden={
+            state.submitted ||
+            state.status !== "pending" ||
+            !state.application?.["submissionDate"]
+          }
+          className={classNames(
+            "wholesale-request-form-status-message",
+            styles.statusMessage,
+            styles.statusMeta,
+            parts?.statusMessage?.className,
+          )}
+        >
+          {labels["submittedOn"]}{" "}
+          {state.application?.["submissionDate"]
+            ? new Date(
+                String(state.application["submissionDate"]),
+              ).toLocaleDateString()
+            : ""}
+        </p>
+        <button
+          {...parts?.backButton}
+          type="button"
+          hidden={!state.submitted}
+          onClick={goBack}
+          className={classNames(
+            "wholesale-request-form-back-button",
+            styles.submitButton,
+            styles.backButton,
+            parts?.backButton?.className,
+          )}
+        >
+          {labels["backButton"] || "Back"}
+        </button>
       </div>
       <form
         hidden={showStatus}
+        noValidate
         onSubmit={submit}
         onChange={onChange}
         onMouseEnter={onMouseIn}
@@ -395,7 +457,9 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
                           parts?.select?.className,
                         )}
                       >
-                        <option value="">{labels["selectOption"]}</option>
+                        <option value="">
+                          {field.prompt || labels["selectOption"]}
+                        </option>
                         {field.options.map((option) => (
                           <option key={option} value={option}>
                             {option}
@@ -406,6 +470,7 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
                       <textarea
                         {...parts?.textarea}
                         id={fieldId}
+                        placeholder={field.placeholder}
                         disabled={!field.visible}
                         value={state.data[field.key]}
                         onChange={(event) =>
@@ -417,30 +482,83 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
                           parts?.textarea?.className,
                         )}
                       />
+                    ) : field.key === "phone" ? (
+                      <PhoneField
+                        id={fieldId}
+                        locale={language}
+                        countryLabel={labels["countryCode"]}
+                        defaultCountry={props.defaultPhoneCountry}
+                        value={state.data.phone}
+                        onChange={(value) => update("phone", value)}
+                        disabled={!field.visible}
+                        invalid={Boolean(error)}
+                        describedBy={error ? `${fieldId}-error` : undefined}
+                        countryProps={{
+                          ...parts?.select,
+                          className: classNames(
+                            "wholesale-request-form-select",
+                            styles.select,
+                            parts?.select?.className,
+                          ),
+                        }}
+                        inputProps={{
+                          ...parts?.input,
+                          className: classNames(
+                            "wholesale-request-form-input",
+                            styles.input,
+                            parts?.input?.className,
+                          ),
+                        }}
+                      />
                     ) : (
                       <input
                         {...parts?.input}
                         id={fieldId}
                         type={field.type || "text"}
-                        required={required && Boolean(field.visible)}
+                        placeholder={
+                          field.key === "email"
+                            ? labels["email"]
+                            : field.placeholder
+                        }
+                        min={field.type === "number" ? 1 : undefined}
+                        onKeyDown={
+                          field.type === "number"
+                            ? (event) => {
+                                if (["-", "+", "e", "E"].includes(event.key))
+                                  event.preventDefault();
+                              }
+                            : undefined
+                        }
+                        onWheel={
+                          field.type === "number"
+                            ? (event) => event.currentTarget.blur()
+                            : undefined
+                        }
                         disabled={!field.visible}
-                        readOnly={field.key === "email"}
                         autoComplete={
                           field.key === "contactName"
                             ? "name"
                             : field.key === "email"
                               ? "email"
-                              : field.key === "phone"
-                                ? "tel"
-                                : "off"
+                              : "off"
                         }
                         value={state.data[field.key]}
                         onChange={(event) =>
-                          update(field.key, event.target.value)
+                          update(
+                            field.key,
+                            field.type === "number"
+                              ? event.target.value.replace(/^-+/, "")
+                              : event.target.value,
+                          )
                         }
                         aria-invalid={Boolean(error)}
                         aria-describedby={
-                          error ? `${fieldId}-error` : undefined
+                          [
+                            field.key === "email" ? `${fieldId}-hint` : "",
+                            error ? `${fieldId}-error` : "",
+                          ]
+                            .filter(Boolean)
+                            .join(" ") || undefined
                         }
                         className={classNames(
                           "wholesale-request-form-input",
@@ -448,6 +566,11 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
                           parts?.input?.className,
                         )}
                       />
+                    )}
+                    {field.key === "email" && (
+                      <p id={`${fieldId}-hint`} className={styles.hint}>
+                        {validation["emailHint"]}
+                      </p>
                     )}
                     <p
                       {...parts?.error}
@@ -516,29 +639,11 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
             </fieldset>
           );
         })}
-        <p
-          {...parts?.error}
-          role="alert"
-          hidden={!formError}
-          className={classNames(
-            "wholesale-request-form-error",
-            styles.error,
-            parts?.error?.className,
-          )}
-        >
-          {formError}
-        </p>
         <button
           {...parts?.submitButton}
           onClick={onClick}
           type="submit"
-          disabled={
-            editMode ||
-            state.loading ||
-            state.submitting ||
-            !state.member ||
-            Boolean(state.error)
-          }
+          disabled={state.loading || state.submitting}
           className={classNames(
             "wholesale-request-form-submit-button",
             styles.submitButton,

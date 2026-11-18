@@ -1,0 +1,57 @@
+.phone {
+  display: flex;
+  gap: 8px;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+/* The visible box shows "flag +code"; the native select sits invisibly on top so
+   every country is reachable by keyboard, screen reader and mobile pickers. */
+.country {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  inline-size: auto !important;
+  min-inline-size: 6.5rem;
+  cursor: pointer;
+}
+.country:focus-within {
+  outline: none;
+  border-color: var(--accent, var(--rf-accent, #4361ee));
+  box-shadow: 0 0 0 3px var(--ring, var(--rf-ring, rgba(67, 97, 238, 0.18)));
+}
+.country[data-invalid] {
+  border-color: #ad1625;
+}
+
+.countryValue {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.flag {
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+.countrySelect {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+  appearance: none;
+}
+.countrySelect:disabled {
+  cursor: not-allowed;
+}
+
+.number {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}

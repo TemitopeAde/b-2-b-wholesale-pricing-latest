@@ -17,6 +17,9 @@ import {
   TextButton,
 } from '@wix/design-system';
 import '@wix/design-system/styles.global.css';
+import { phoneCountryOptions } from '../../../../site/phone-field';
+
+const PHONE_COUNTRY_OPTIONS = phoneCountryOptions('en').map(([id, value]) => ({ id, value }));
 
 const extractFontFamily = (fontString: string): string => {
   if (!fontString || typeof fontString !== 'string') return 'Select Font';
@@ -47,6 +50,7 @@ const Panel: FC = () => {
   const [benefitsText, setBenefitsText] = useState('');
   const [productCategoriesList, setProductCategoriesList] = useState('');
   const [hearAboutUsList, setHearAboutUsList] = useState('');
+  const [estimatedVolumeList, setEstimatedVolumeList] = useState('');
   const [submitButtonText, setSubmitButtonText] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [successTitle, setSuccessTitle] = useState('');
@@ -60,8 +64,8 @@ const Panel: FC = () => {
   const [showAdditionalInfoHeader, setShowAdditionalInfoHeader] = useState(true);
 
   // Field toggles
-  const [showBusinessName, setShowBusinessName] = useState(true);
-  const [showBusinessType, setShowBusinessType] = useState(true);
+  const [showBusinessName, setShowBusinessName] = useState(false);
+  const [showBusinessType, setShowBusinessType] = useState(false);
   const [showYearsInBusiness, setShowYearsInBusiness] = useState(true);
   const [showAnnualRevenue, setShowAnnualRevenue] = useState(true);
   const [showNumberOfLocations, setShowNumberOfLocations] = useState(true);
@@ -69,6 +73,7 @@ const Panel: FC = () => {
   const [showContactName, setShowContactName] = useState(true);
   const [showEmail, setShowEmail] = useState(true);
   const [showPhone, setShowPhone] = useState(true);
+  const [defaultPhoneCountry, setDefaultPhoneCountry] = useState('US');
   const [showResaleCertificate, setShowResaleCertificate] = useState(true);
   const [showTaxId, setShowTaxId] = useState(true);
   const [showProductCategories, setShowProductCategories] = useState(true);
@@ -77,8 +82,8 @@ const Panel: FC = () => {
   const [showAdditionalInfo, setShowAdditionalInfo] = useState(true);
 
   // Style states
-  const [pageBg, setPageBg] = useState('#f8f9fa');
-  const [formBg, setFormBg] = useState('#ffffff');
+  const [pageBg, setPageBg] = useState('transparent');
+  const [formBg, setFormBg] = useState('transparent');
   const [titleColor, setTitleColor] = useState('#333333');
   const [labelColor, setLabelColor] = useState('#333333');
   const [inputBg, setInputBg] = useState('#ffffff');
@@ -211,12 +216,14 @@ const Panel: FC = () => {
           widget.getProp('show-additional-info-header'),
           widget.getProp('hear-about-us-list'),
           widget.getProp('success-title'),
+          widget.getProp('estimated-volume-list'),
+          widget.getProp('default-phone-country'),
         ]);
 
         setDisplayName(props[0] || 'Wholesale Partner Application');
         setBenefitsText(props[1] || 'Join our wholesale program and get access to exclusive pricing, bulk discounts, and priority support.');
-        setShowBusinessName(props[2] !== 'false');
-        setShowBusinessType(props[3] !== 'false');
+        setShowBusinessName(props[2] === 'true');
+        setShowBusinessType(props[3] === 'true');
         setShowYearsInBusiness(props[4] === 'true');
         setShowAnnualRevenue(props[5] === 'true');
         setShowNumberOfLocations(props[6] === 'true');
@@ -234,8 +241,8 @@ const Panel: FC = () => {
         setSuccessMessage(props[18] || 'Thank you for your interest in becoming a wholesale partner. Our team will review your application and contact you within 2-3 business days.');
         setProductCategoriesList(props[19] || 'Hardware & Tools\nBuilding Materials\nElectrical Supplies\nPlumbing Supplies\nSafety Equipment\nIndustrial Equipment\nOther');
         setLanguage(props[20] || 'en');
-        setPageBg(props[21] || '#f8f9fa');
-        setFormBg(props[22] || '#ffffff');
+        setPageBg(props[21] || 'transparent');
+        setFormBg(props[22] || 'transparent');
         setTitleColor(props[23] || '#333333');
         setLabelColor(props[24] || '#333333');
         setInputBg(props[25] || '#ffffff');
@@ -279,6 +286,8 @@ const Panel: FC = () => {
         setShowAdditionalInfoHeader(props[63] !== 'false');
         setHearAboutUsList(props[64] || 'Search Engine\nSocial Media\nReferral\nTrade Show\nIndustry Publication\nExisting Customer\nOther');
         setSuccessTitle(props[65] || '');
+        setEstimatedVolumeList(props[66] || 'Under $1,000\n$1,000 - $5,000\n$5,000 - $10,000\n$10,000 - $25,000\n$25,000 - $50,000\nOver $50,000');
+        setDefaultPhoneCountry(props[67] || 'US');
       } catch {
         // Ignore prop load error
       }
@@ -525,7 +534,7 @@ const Panel: FC = () => {
 
           {/* Language */}
           <SidePanel.Section title="Language">
-            <Box paddingLeft="SP5" paddingRight="SP5" paddingTop="SP4" paddingBottom="SP8">
+            <Box direction="vertical" gap="SP4" paddingLeft="SP5" paddingRight="SP5" paddingTop="SP4" paddingBottom="SP8">
               <FormField label="Form Language">
                 <Dropdown
                   selectedId={language}
@@ -533,6 +542,16 @@ const Panel: FC = () => {
                   onSelect={(option) => {
                     setLanguage(option.id as string);
                     widget.setProp('language', option.id as string);
+                  }}
+                />
+              </FormField>
+              <FormField label="Default Phone Country Code" infoContent="The country code the phone field starts on. Visitors can still pick another.">
+                <Dropdown
+                  selectedId={defaultPhoneCountry}
+                  options={PHONE_COUNTRY_OPTIONS}
+                  onSelect={(option) => {
+                    setDefaultPhoneCountry(option.id as string);
+                    widget.setProp('default-phone-country', option.id as string);
                   }}
                 />
               </FormField>
@@ -590,6 +609,22 @@ const Panel: FC = () => {
                   value={productCategoriesList}
                   onChange={onText('product-categories-list', setProductCategoriesList)}
                   placeholder={'Hardware & Tools\nBuilding Materials\nElectrical Supplies'}
+                  rows={6}
+                />
+              </FormField>
+            </Box>
+          </SidePanel.Section>
+
+          <SidePanel.Divider />
+
+          {/* Estimated Volume Options */}
+          <SidePanel.Section title="Estimated Volume">
+            <Box paddingLeft="SP5" paddingRight="SP5" paddingTop="SP4" paddingBottom="SP8">
+              <FormField label="Options (one per line)">
+                <InputArea
+                  value={estimatedVolumeList}
+                  onChange={onText('estimated-volume-list', setEstimatedVolumeList)}
+                  placeholder={'Weekly\nFortnightly\nOccasionally'}
                   rows={6}
                 />
               </FormField>
