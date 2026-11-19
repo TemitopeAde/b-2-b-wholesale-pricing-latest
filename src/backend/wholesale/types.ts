@@ -1,3 +1,5 @@
+import type { VatNumber, ViesResult } from "./vies";
+
 export type RecordData = Record<string, unknown>;
 export type ApplicationStatus = "pending" | "approved" | "rejected";
 export type GroupMember = { id: string; name: string; email: string };
@@ -41,6 +43,7 @@ export interface WorkflowDependencies {
   revokeMember(memberId: string | undefined, contactId?: string): Promise<unknown>;
   notify(email: string, status: "approved" | "rejected"): Promise<unknown>;
   notifyOwner(application: RecordData): Promise<unknown>;
+  checkVat(vat: VatNumber): Promise<ViesResult>;
 }
 
 export function record(value: unknown): RecordData {

@@ -4,6 +4,7 @@ import * as pricing from "../pricing.server";
 import type { UpdateRuleInput } from "../types";
 import { customerEmail } from "./applications";
 import { findUnapprovedMemberIds } from "./approval.server";
+import { checkVies } from "./vies";
 import {
   record,
   text,
@@ -119,5 +120,8 @@ export const workflowDependencies: WorkflowDependencies = {
   },
   async notifyOwner(application) {
     return pricing.sendNewApplicationNotificationToOwner(application);
+  },
+  async checkVat(vat) {
+    return checkVies(vat);
   },
 };
