@@ -39,6 +39,10 @@ function rpc<K extends PricingMethod>(method: K): ServerMethod<K> {
 export const submitGuestApplication = (application: object) =>
   callRoute('submit-guest-application', [application]) as Promise<Record<string, unknown>>;
 
+// Optional VIES auto-approval for an application a member just saved from the site.
+export const verifyApplicationVat = (applicationId: string) =>
+  callRoute('verify-application-vat', [applicationId]) as Promise<{ _id?: string; status?: string }>;
+
 export const getProductById = rpc('getProductById');
 export const getProductWholesalePrice = rpc('getProductWholesalePrice');
 export const getWholesalePricesBySlugs = rpc('getWholesalePricesBySlugs');

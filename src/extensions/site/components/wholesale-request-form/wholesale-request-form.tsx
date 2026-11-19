@@ -256,14 +256,16 @@ export default function WholesaleRequestForm(props: WholesaleRequestFormProps) {
       submitted.interestedProducts = state.data.interestedProducts;
     await state.submit(submitted);
   }
-  const statusTitle = state.submitted
+  // VAT auto-approval can approve an application as it is submitted.
+  const justSubmitted = state.submitted && state.status !== "approved";
+  const statusTitle = justSubmitted
     ? successTitle || labels["successTitle"]
     : state.status === "approved"
       ? labels["alreadyApprovedTitle"]
       : state.status === "rejected"
         ? labels["rejectedTitle"]
         : labels["pendingTitle"];
-  const statusMessage = state.submitted
+  const statusMessage = justSubmitted
     ? successMessage || labels["pendingMsg"]
     : state.status === "approved"
       ? labels["alreadyApprovedMsg"]

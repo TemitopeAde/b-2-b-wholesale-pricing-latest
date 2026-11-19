@@ -3,6 +3,7 @@ import { record, text, type RecordData } from "../backend/wholesale/types";
 import {
   getCurrentMember,
   sendWholesaleApplicationReceipt,
+  verifyApplicationVat,
 } from "../backend/pricing.client";
 import { z } from "zod";
 import { isValidPhone } from "./phone";
@@ -166,7 +167,7 @@ export async function submitSiteApplication(
         : Array.isArray(value) && value.length,
     ),
   );
-  const saved = record(
+  let saved = record(
     await items.insert(COLLECTION, {
       ...cleaned,
       interestedProducts: Array.isArray(data["interestedProducts"])
@@ -181,6 +182,14 @@ export async function submitSiteApplication(
       submissionDate: new Date().toISOString(),
     }),
   );
+  // Optional VIES auto-approval (no-op unless the owner enabled it). The application
+  // is already saved, so a failure here only means it stays pending for review.
+  try {
+    const verified = await verifyApplicationVat(text(saved["_id"]));
+    if (verified?.status) saved = { ...saved, status: verified.status };
+  } catch (error) {
+    console.error("Wholesale application saved, but VAT verification failed.", error);
+  }
   try {
     const receipt = await sendWholesaleApplicationReceipt(
       member.member.loginEmail,

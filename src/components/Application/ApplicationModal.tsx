@@ -25,6 +25,15 @@ const formatDate = (dateString: string) => {
   return date.toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' });
 };
 
+const VAT_CHECK: Record<string, { tone: BadgeTone; label: string; detail: string }> = {
+  valid: { tone: 'success', label: 'VAT verified', detail: 'Confirmed by EU VIES and approved automatically.' },
+  invalid: { tone: 'danger', label: 'VAT not valid', detail: 'EU VIES reports this VAT number as not valid.' },
+  unavailable: { tone: 'warning', label: 'VAT not checked', detail: 'EU VIES or the national VAT registry was unavailable. Review manually.' },
+  duplicate: { tone: 'warning', label: 'VAT already used', detail: 'Another application uses this VAT number, so it was not approved automatically.' },
+  missing: { tone: 'neutral', label: 'No VAT number', detail: 'No VAT number was provided, so it could not be verified.' },
+  unrecognized: { tone: 'warning', label: 'VAT not recognized', detail: 'This is not an EU VAT number, or it has no country prefix and no default country is set.' },
+};
+
 const websiteHref = (website: string) => (/^https?:\/\//i.test(website) ? website : `https://${website}`);
 
 export const ApplicationModal: FC<ApplicationModalProps> = ({
@@ -128,6 +137,17 @@ export const ApplicationModal: FC<ApplicationModalProps> = ({
           <Detail label="Annual revenue">{application.annualRevenue}</Detail>
           <Detail label="Locations">{application.numberOfLocations}</Detail>
           <Detail label="Tax ID">{application.taxId}</Detail>
+          {application.vatCheck?.status && VAT_CHECK[application.vatCheck.status] && (
+            <Detail label="VAT check" full>
+              <Box direction="vertical" gap="4px">
+                <span><Badge tone={VAT_CHECK[application.vatCheck.status].tone}>{VAT_CHECK[application.vatCheck.status].label}</Badge></span>
+                <span>{VAT_CHECK[application.vatCheck.status].detail}</span>
+                {application.vatCheck.name && <span>Registered name: {application.vatCheck.name}</span>}
+                {application.vatCheck.address && <span style={{ whiteSpace: 'pre-wrap' }}>Registered address: {application.vatCheck.address}</span>}
+                {formatDate(application.vatCheck.checkedAt || '') && <span>Checked {formatDate(application.vatCheck.checkedAt || '')}</span>}
+              </Box>
+            </Detail>
+          )}
           <Detail label="Resale certificate">{application.resaleCertificate}</Detail>
           <Detail label="Monthly volume">{application.estimatedMonthlyVolume}</Detail>
           <Detail label="Heard about us">{application.hearAboutUs}</Detail>

@@ -35,6 +35,15 @@ export interface FormData {
   id: string;
   memberId?: string;
   contactId?: string;
+  /** Result of the optional VIES check (Settings > VAT verification). */
+  vatCheck?: {
+    status?: 'valid' | 'invalid' | 'unavailable' | 'duplicate' | 'missing' | 'unrecognized';
+    vatId?: string;
+    name?: string;
+    address?: string;
+    error?: string;
+    checkedAt?: string;
+  };
 }
 
 const COLLECTION_NAME = "@wd-strategies/wholesale-appllication/application";
@@ -135,6 +144,7 @@ export const WholesaleApplicationsView: FC = () => {
           additionalInfo: item.additionalInfo || '',
           status: item.status || 'pending',
           submittedDate: item.submissionDate || item._createdDate || new Date().toISOString(),
+          vatCheck: item.vatCheck || undefined,
           memberId: item.memberId || undefined,
           contactId: item.contactId || undefined,
         }));

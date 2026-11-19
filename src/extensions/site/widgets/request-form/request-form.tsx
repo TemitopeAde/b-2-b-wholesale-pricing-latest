@@ -521,8 +521,14 @@ const CustomElement: FC<Props> = ({
 
     setIsLoading(true);
     try {
-      await saveToWixCollection({ ...formData, email: memberEmail }, memberData);
-      setIsSubmitted(true);
+      const saved = await saveToWixCollection({ ...formData, email: memberEmail }, memberData);
+      // VAT auto-approval can approve the application as it is submitted.
+      if (saved?.status === 'approved') {
+        setExistingApplication(saved as any);
+        setIsApprovedMember(true);
+      } else {
+        setIsSubmitted(true);
+      }
       toast.success(successTitle || currentLabels.successTitle);
     } catch {
       showError(currentLabels.submissionError);

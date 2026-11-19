@@ -11,6 +11,7 @@ import {
   Notice,
   Page,
   PageHeader,
+  Select,
   Text,
   ToggleSwitch,
 } from './ui';
@@ -25,6 +26,23 @@ interface NotificationSettings {
   approvalEmails: boolean;
   rejectionEmails: boolean;
 }
+
+interface VatSettings {
+  autoApprove: boolean;
+  defaultCountry: string;
+}
+
+const DEFAULT_VAT_SETTINGS: VatSettings = { autoApprove: false, defaultCountry: '' };
+
+// VIES country codes (EL = Greece, XI = Northern Ireland).
+const VAT_COUNTRIES: Array<[string, string]> = [
+  ['AT', 'Austria'], ['BE', 'Belgium'], ['BG', 'Bulgaria'], ['HR', 'Croatia'], ['CY', 'Cyprus'],
+  ['CZ', 'Czechia'], ['DK', 'Denmark'], ['EE', 'Estonia'], ['FI', 'Finland'], ['FR', 'France'],
+  ['DE', 'Germany'], ['EL', 'Greece'], ['HU', 'Hungary'], ['IE', 'Ireland'], ['IT', 'Italy'],
+  ['LV', 'Latvia'], ['LT', 'Lithuania'], ['LU', 'Luxembourg'], ['MT', 'Malta'], ['NL', 'Netherlands'],
+  ['XI', 'Northern Ireland'], ['PL', 'Poland'], ['PT', 'Portugal'], ['RO', 'Romania'], ['SK', 'Slovakia'],
+  ['SI', 'Slovenia'], ['ES', 'Spain'], ['SE', 'Sweden'],
+];
 
 interface EmailTemplate {
   subject: string;
@@ -41,6 +59,7 @@ interface ConfigurationData {
   _id?: string;
   notificationSettings: NotificationSettings;
   emailTemplates?: EmailTemplates;
+  vatSettings?: VatSettings;
   updatedDate?: Date;
   updatedBy?: string;
 }
@@ -73,6 +92,9 @@ export const SettingsView: FC = () => {
   const [emailTemplates, setEmailTemplates] = useState<EmailTemplates>(DEFAULT_EMAIL_TEMPLATES);
   const [originalEmailTemplates, setOriginalEmailTemplates] = useState<EmailTemplates>(DEFAULT_EMAIL_TEMPLATES);
 
+  const [vatSettings, setVatSettings] = useState<VatSettings>(DEFAULT_VAT_SETTINGS);
+  const [originalVatSettings, setOriginalVatSettings] = useState<VatSettings>(DEFAULT_VAT_SETTINGS);
+
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
@@ -100,9 +122,12 @@ export const SettingsView: FC = () => {
         emailTemplates.rejection.bodyText !== originalEmailTemplates.rejection.bodyText ||
         emailTemplates.customerRegistration.subject !== originalEmailTemplates.customerRegistration.subject ||
         emailTemplates.customerRegistration.bodyText !== originalEmailTemplates.customerRegistration.bodyText;
-      setHasChanges(notifChanged || templateChanged);
+      const vatChanged =
+        vatSettings.autoApprove !== originalVatSettings.autoApprove ||
+        vatSettings.defaultCountry !== originalVatSettings.defaultCountry;
+      setHasChanges(notifChanged || templateChanged || vatChanged);
     }
-  }, [notifications, originalSettings, emailTemplates, originalEmailTemplates]);
+  }, [notifications, originalSettings, emailTemplates, originalEmailTemplates, vatSettings, originalVatSettings]);
 
   const loadSettings = async () => {
     setIsLoading(true);
@@ -123,6 +148,9 @@ export const SettingsView: FC = () => {
           setEmailTemplates(merged);
           setOriginalEmailTemplates(merged);
         }
+        const loadedVat = { ...DEFAULT_VAT_SETTINGS, ...(configData as any).vatSettings };
+        setVatSettings(loadedVat);
+        setOriginalVatSettings(loadedVat);
       } else {
         setOriginalSettings({ ...notifications });
       }
@@ -180,6 +208,7 @@ export const SettingsView: FC = () => {
       const configurationData: ConfigurationData = {
         notificationSettings: notifications,
         emailTemplates,
+        vatSettings,
       };
 
       if (configurationId) {
@@ -190,6 +219,7 @@ export const SettingsView: FC = () => {
 
       setOriginalSettings({ ...notifications });
       setOriginalEmailTemplates({ ...emailTemplates });
+      setOriginalVatSettings({ ...vatSettings });
       setConfigurationId(savedConfig._id || configurationId);
       setSuccess('Settings saved successfully!');
       setHasChanges(false);
@@ -207,6 +237,7 @@ export const SettingsView: FC = () => {
     if (originalSettings) {
       setNotifications({ ...originalSettings });
       setEmailTemplates({ ...originalEmailTemplates });
+      setVatSettings({ ...originalVatSettings });
       setErrors({});
       setSuccess(null);
       setSaveError(null);
@@ -266,6 +297,12 @@ export const SettingsView: FC = () => {
       hint: 'Applicant details are added to the end automatically.',
     },
   ];
+
+  const updateVat = (changes: Partial<VatSettings>) => {
+    setVatSettings(prev => ({ ...prev, ...changes }));
+    setSuccess(null);
+    setSaveError(null);
+  };
 
   const updateTemplate = (key: keyof EmailTemplates, field: 'subject' | 'bodyText', value: string) =>
     setEmailTemplates(prev => ({ ...prev, [key]: { ...prev[key], [field]: value } }));
@@ -333,6 +370,50 @@ export const SettingsView: FC = () => {
             </div>
           ))}
         </div>
+      </Card>
+
+      <Card aria-label="VAT verification">
+        <Card.Header
+          title="VAT verification"
+          subtitle="Optional. Approve EU businesses automatically when their VAT number is confirmed by the EU VIES service."
+        />
+        <div className={st.toggleList}>
+          <div className={st.toggleRow} onClick={() => updateVat({ autoApprove: !vatSettings.autoApprove })}>
+            <span className={st.toggleIcon}><DashIcons.CheckCircle size={16} /></span>
+            <span className={st.toggleText}>
+              <span className={st.toggleLabel}>Auto-approve verified VAT numbers</span>
+              <Text size="small" secondary>
+                Applications submitted from your site with a valid EU VAT number get wholesale access immediately, including outside business hours. Invalid, missing or unverifiable numbers stay pending for your review.
+              </Text>
+            </span>
+            <ToggleSwitch
+              aria-label="Auto-approve verified VAT numbers"
+              checked={vatSettings.autoApprove}
+              onChange={() => updateVat({ autoApprove: !vatSettings.autoApprove })}
+            />
+          </div>
+        </div>
+        {vatSettings.autoApprove && (
+          <Box direction="vertical" gap="12px" style={{ padding: '0 20px 20px' }}>
+            <FormField
+              label="Default country"
+              hint="Used when an applicant types a VAT number without a country prefix (e.g. 12345678901 instead of IT12345678901)."
+            >
+              <Select
+                value={vatSettings.defaultCountry}
+                onChange={(e) => updateVat({ defaultCountry: e.target.value })}
+              >
+                <option value="">None (require a country prefix)</option>
+                {VAT_COUNTRIES.map(([code, name]) => (
+                  <option key={code} value={code}>{name} ({code})</option>
+                ))}
+              </Select>
+            </FormField>
+            <Notice tone="info">
+              Make sure the Tax ID field is shown on your wholesale application form. VIES confirms that a VAT number is registered, not that the applicant owns it, so each VAT number can auto-approve only one account. Check the company name VIES returns on each application.
+            </Notice>
+          </Box>
+        )}
       </Card>
 
       <Card aria-label="Email templates">

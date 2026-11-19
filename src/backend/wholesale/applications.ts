@@ -10,9 +10,22 @@ import {
   type WorkflowDependencies,
 } from "./types";
 import { createGroupWorkflows } from "./groups";
+import { parseVatNumber, type VatNumber } from "./vies";
+
+const vatKey = (vat: VatNumber) => `${vat.countryCode}${vat.vatNumber}`;
 
 export function createApplicationWorkflows(deps: WorkflowDependencies) {
   const groups = createGroupWorkflows(deps);
+
+  async function latestConfiguration(): Promise<RecordData | undefined> {
+    return (await deps.list(COLLECTIONS.configuration))
+      .filter((value) => value["notificationSettings"])
+      .sort((a, b) =>
+        String(b["_updatedDate"] || "").localeCompare(
+          String(a["_updatedDate"] || ""),
+        ),
+      )[0];
+  }
 
   async function notification(
     email: string,
@@ -20,13 +33,7 @@ export function createApplicationWorkflows(deps: WorkflowDependencies) {
   ): Promise<string[]> {
     if (!email || status === "pending") return [];
     try {
-      const config = (await deps.list(COLLECTIONS.configuration))
-        .filter((value) => value["notificationSettings"])
-        .sort((a, b) =>
-          String(b["_updatedDate"] || "").localeCompare(
-            String(a["_updatedDate"] || ""),
-          ),
-        )[0];
+      const config = await latestConfiguration();
       const settings = record(config?.["notificationSettings"]);
       if (
         settings[
@@ -92,13 +99,7 @@ export function createApplicationWorkflows(deps: WorkflowDependencies) {
     });
     const warnings: string[] = [];
     try {
-      const config = (await deps.list(COLLECTIONS.configuration))
-        .filter((value) => value["notificationSettings"])
-        .sort((a, b) =>
-          String(b["_updatedDate"] || "").localeCompare(
-            String(a["_updatedDate"] || ""),
-          ),
-        )[0];
+      const config = await latestConfiguration();
       if (
         record(config?.["notificationSettings"])["customerRegistrations"] !==
         false
@@ -197,6 +198,54 @@ export function createApplicationWorkflows(deps: WorkflowDependencies) {
     };
   }
 
+  /**
+   * Optional VIES auto-approval (Settings > VAT verification). Runs after a site
+   * submission: checks the application's VAT number and approves it through the
+   * normal review path when VIES confirms it. Anything else leaves the application
+   * pending for manual review. Safe to call again: settled checks are not repeated,
+   * and only a check that VIES couldn't complete is retried.
+   */
+  async function verifyApplicationVat(id: string): Promise<MutationResult> {
+    const application = await deps.get(COLLECTIONS.applications, id);
+    if (application["status"] !== "pending")
+      return { success: true, data: application };
+    const settings = record(record(await latestConfiguration())["vatSettings"]);
+    if (settings["autoApprove"] !== true)
+      return { success: true, data: application };
+    const previous = text(record(application["vatCheck"])["status"]);
+    if (previous && previous !== "unavailable")
+      return { success: true, data: application };
+
+    const defaultCountry = text(settings["defaultCountry"]);
+    const vat = parseVatNumber(text(application["taxId"]), defaultCountry);
+    let vatCheck: RecordData;
+    if (!vat) {
+      vatCheck = { status: text(application["taxId"]) ? "unrecognized" : "missing" };
+    } else {
+      // VIES proves a number exists, not that the applicant owns it, so one VAT
+      // number can only auto-approve one account.
+      const others = await deps.list(COLLECTIONS.applications);
+      const duplicate = others.some((other) => {
+        if (other["_id"] === id || other["status"] === "rejected") return false;
+        const otherVat = parseVatNumber(text(other["taxId"]), defaultCountry);
+        return otherVat !== null && vatKey(otherVat) === vatKey(vat);
+      });
+      vatCheck = duplicate
+        ? { status: "duplicate" }
+        : { ...(await deps.checkVat(vat)) };
+      vatCheck["vatId"] = vatKey(vat);
+    }
+    vatCheck["checkedAt"] = new Date().toISOString();
+
+    const saved = await deps.update(COLLECTIONS.applications, {
+      ...application,
+      _id: id,
+      vatCheck,
+    });
+    if (vatCheck["status"] !== "valid") return { success: true, data: saved };
+    return reviewApplication(id, "approved");
+  }
+
   async function updateCustomer(
     contactId: string,
     status: ApplicationStatus,
@@ -273,6 +322,7 @@ export function createApplicationWorkflows(deps: WorkflowDependencies) {
     createApplication,
     reviewApplication,
     reviewApplications,
+    verifyApplicationVat,
     updateCustomer,
     notification,
   };

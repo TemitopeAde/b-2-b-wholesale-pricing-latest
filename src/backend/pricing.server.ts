@@ -2283,6 +2283,8 @@ export const saveConfiguration = webMethod(Permissions.Anyone, async (configData
       ...current,
       notificationSettings: { ...DEFAULT_NOTIFICATION_SETTINGS, ...current?.notificationSettings, ...configData.notificationSettings },
       emailTemplates: configData.emailTemplates ?? current?.emailTemplates,
+      // Optional VIES auto-approval: { autoApprove: boolean, defaultCountry: string }.
+      vatSettings: configData.vatSettings ?? current?.vatSettings,
       updatedDate: new Date(),
     };
 
