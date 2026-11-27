@@ -104,6 +104,7 @@ function fixture() {
     revokeMember: vi.fn(async () => ({ success: true })),
     notify: vi.fn(async () => ({ success: true })),
     notifyOwner: vi.fn(async () => ({ success: true })),
+    checkVat: vi.fn(async () => ({ status: "valid" as const, name: "ACME SRL" })),
   };
   return {
     store,
