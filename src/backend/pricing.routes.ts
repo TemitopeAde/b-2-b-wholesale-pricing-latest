@@ -3,6 +3,7 @@ export const PRICING_ROUTES = {
   getProductById: 'get-product-by-id',
   getProductWholesalePrice: 'get-product-wholesale-price',
   getWholesalePricesBySlugs: 'get-wholesale-prices-by-slugs',
+  generatePublicPricingAccessToken: 'generate-public-pricing-access-token',
   updateProductById: 'update-product-by-id',
   createOrGetExtendedField: 'create-or-get-extended-field',
   getMemberDetails: 'get-member-details',

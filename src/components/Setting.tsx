@@ -19,7 +19,14 @@ import { DashIcons } from './Dashboard/icons';
 import st from './Setting.module.css';
 import ReactQuill from 'react-quill';
 import 'react-quill/dist/quill.snow.css';
-import { getConfiguration, saveConfiguration } from '../backend/pricing.client';
+import { dashboard } from '@wix/dashboard';
+import {
+  generatePublicPricingAccessToken,
+  getConfiguration,
+  saveConfiguration,
+} from '../backend/pricing.client';
+
+const PUBLIC_PRICING_DOCS_MODAL_ID = '75596871-696b-4294-8bc7-4ee498d5d3bd';
 
 interface NotificationSettings {
   customerRegistrations: boolean;
@@ -70,12 +77,12 @@ interface ValidationErrors {
 
 const DEFAULT_EMAIL_TEMPLATES: EmailTemplates = {
   approval: {
-    subject: 'Wholesale Application Approved',
-    bodyText: '<p>We are thrilled to let you know that your wholesale application has been <strong>approved</strong>!</p><p>You now have access to exclusive wholesale pricing on all eligible products. Simply log in to your account to start browsing and placing orders at your discounted rates.</p><p>If you have any questions about your account or need assistance getting started, please don\'t hesitate to reach out to our team — we\'re happy to help.</p><p>We look forward to growing together!</p>',
+    subject: 'Your Wholesale Access Is Approved',
+    bodyText: '<p>We are pleased to let you know that your wholesale access has been <strong>approved</strong>.</p><p>You can now log in to your account to view wholesale pricing on eligible products and place orders at your discounted rates.</p><p>If you have any questions or need help getting started, please contact our team.</p>',
   },
   rejection: {
-    subject: 'Wholesale Application Status',
-    bodyText: '<p>Thank you for taking the time to apply for our wholesale program. We truly appreciate your interest.</p><p>After careful review, we are <strong>unable to approve</strong> your application at this time. This decision may be based on a number of factors, and we encourage you to reapply in the future as your business grows.</p><p>In the meantime, you are still welcome to shop with us at our regular retail prices.</p><p>If you have any questions or would like more information about our requirements, please feel free to contact us — we are always happy to assist.</p>',
+    subject: 'Wholesale Access Update',
+    bodyText: '<p>Your wholesale access is no longer active.</p><p>You can continue shopping at regular retail prices. If you have questions about your access, please contact our team.</p>',
   },
   customerRegistration: {
     subject: 'New Wholesale Application Received',
@@ -103,11 +110,45 @@ export const SettingsView: FC = () => {
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [success, setSuccess] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [wixAccessTokenError, setWixAccessTokenError] = useState<string | null>(null);
+  const [wixAccessToken, setWixAccessToken] = useState<string | null>(null);
+  const [wixAccessTokenExpiresAt, setWixAccessTokenExpiresAt] = useState<string | null>(null);
+  const [wixAccessTokenLoading, setWixAccessTokenLoading] = useState(false);
 
   // Load settings on component mount
   useEffect(() => {
     loadSettings();
   }, []);
+
+  const handleGenerateWixAccessToken = async () => {
+    setWixAccessTokenLoading(true);
+    setWixAccessTokenError(null);
+    setWixAccessToken(null);
+    setWixAccessTokenExpiresAt(null);
+    try {
+      const result = await generatePublicPricingAccessToken();
+      setWixAccessToken(result.accessToken);
+      setWixAccessTokenExpiresAt(new Date(Date.now() + result.expiresIn * 1000).toISOString());
+    } catch (error) {
+      setWixAccessTokenError(error instanceof Error ? error.message : 'Unable to generate the Wix access token.');
+    } finally {
+      setWixAccessTokenLoading(false);
+    }
+  };
+
+  const handleCopyWixAccessToken = async () => {
+    if (!wixAccessToken) return;
+    try {
+      await navigator.clipboard.writeText(wixAccessToken);
+      setSuccess('Wix access token copied. Keep it in a trusted backend only.');
+    } catch {
+      setWixAccessTokenError('Copy was blocked by the browser. Select and copy the token manually.');
+    }
+  };
+
+  const openPublicPricingDocs = () => {
+    dashboard.openModal({ modalId: PUBLIC_PRICING_DOCS_MODAL_ID });
+  };
 
   // Track changes
   useEffect(() => {
@@ -145,6 +186,21 @@ export const SettingsView: FC = () => {
             rejection: { ...DEFAULT_EMAIL_TEMPLATES.rejection, ...loadedTemplates.rejection },
             customerRegistration: { ...DEFAULT_EMAIL_TEMPLATES.customerRegistration, ...loadedTemplates.customerRegistration },
           };
+          // Replace the old built-in wording on existing sites while preserving
+          // any custom subject and body text the owner has written.
+          if (merged.approval.subject === 'Wholesale Application Approved') {
+            merged.approval.subject = DEFAULT_EMAIL_TEMPLATES.approval.subject;
+          }
+          merged.approval.bodyText = merged.approval.bodyText.replace(
+            /your wholesale application has been <strong>approved<\/strong>/i,
+            'your wholesale access has been <strong>approved</strong>',
+          );
+          if (merged.rejection.subject === 'Wholesale Application Status') {
+            merged.rejection.subject = DEFAULT_EMAIL_TEMPLATES.rejection.subject;
+          }
+          if (merged.rejection.bodyText.startsWith('<p>Thank you for taking the time to apply for our wholesale program.')) {
+            merged.rejection.bodyText = DEFAULT_EMAIL_TEMPLATES.rejection.bodyText;
+          }
           setEmailTemplates(merged);
           setOriginalEmailTemplates(merged);
         }
@@ -254,13 +310,13 @@ export const SettingsView: FC = () => {
     {
       key: 'approvalEmails' as keyof NotificationSettings,
       label: 'Approval Emails',
-      description: 'Send email notifications to customers when their application is approved',
+      description: 'Send an email when a site contact is approved for wholesale access',
       critical: false
     },
     {
       key: 'rejectionEmails' as keyof NotificationSettings,
       label: 'Rejection Emails',
-      description: 'Send email notifications to customers when their application is rejected or set to pending',
+      description: 'Send an email when wholesale access is revoked or an application is declined',
       critical: false
     },
   ];
@@ -278,15 +334,15 @@ export const SettingsView: FC = () => {
     {
       key: 'approval',
       title: 'Approval email',
-      description: 'Sent to the customer when their application is approved.',
-      placeholder: 'Wholesale Application Approved',
+      description: 'Sent to the contact when wholesale access is approved.',
+      placeholder: 'Your Wholesale Access Is Approved',
       hint: 'The greeting (“Hello,”) and sign-off (“Best regards”) are added automatically.',
     },
     {
       key: 'rejection',
-      title: 'Rejection email',
-      description: 'Sent to the customer when their application is rejected or set back to pending.',
-      placeholder: 'Wholesale Application Status',
+      title: 'Access update email',
+      description: 'Sent when wholesale access is revoked or an application is declined.',
+      placeholder: 'Wholesale Access Update',
       hint: 'The greeting (“Hello,”) and sign-off (“Best regards”) are added automatically.',
     },
     {
@@ -348,6 +404,32 @@ export const SettingsView: FC = () => {
           </ul>
         </Notice>
       )}
+
+      <Card aria-label="Public pricing API">
+        <Card.Header
+          title="Public pricing API"
+          subtitle="Use customer-specific prices in a custom catalogue through a trusted backend."
+        />
+        <div className={st.templateSection}>
+          {wixAccessTokenError && <Notice tone="error">{wixAccessTokenError}</Notice>}
+          {wixAccessToken && (
+            <div className={st.apiKeyReveal}>
+              <Text size="small" weight="bold">Wix app access token</Text>
+              <code>{wixAccessToken}</code>
+              <Button variant="secondary" size="small" onClick={handleCopyWixAccessToken}>Copy access token</Button>
+              <Text size="small" secondary>
+                Expires {wixAccessTokenExpiresAt ? new Date(wixAccessTokenExpiresAt).toLocaleString() : 'soon'}. Keep it in a trusted backend only.
+              </Text>
+            </div>
+          )}
+          <div className={st.apiKeyActions}>
+            <Button variant="secondary" onClick={handleGenerateWixAccessToken} loading={wixAccessTokenLoading}>
+              Generate access token
+            </Button>
+            <Button variant="secondary" onClick={openPublicPricingDocs}>API documentation</Button>
+          </div>
+        </div>
+      </Card>
 
       <Card aria-label="Notifications">
         <Card.Header title="Email notifications" subtitle="Turn each email on or off." />

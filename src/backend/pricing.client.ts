@@ -106,3 +106,4 @@ export const ExtendedFields = rpc('ExtendedFields');
 export const hasInstallGuideBeenSent = rpc('hasInstallGuideBeenSent');
 export const markInstallGuideSent = rpc('markInstallGuideSent');
 export const sendInstallGuideEmail = rpc('sendInstallGuideEmail');
+export const generatePublicPricingAccessToken = rpc('generatePublicPricingAccessToken');

@@ -16,6 +16,8 @@ import wholesalePricing from './extensions/backend/service-plugins/wholesale-pri
 
 import wholesaleShipping from './extensions/backend/service-plugins/wholesale-shipping/wholesale-shipping.extension.ts';
 
+import publicPricingApiDocumentation from './extensions/dashboard/modals/public-pricing-api-documentation/public-pricing-api-documentation.extension.ts';
+
 export default app()
   .use(myPage)
   .use(galleryPage)
@@ -24,4 +26,4 @@ export default app()
   .use(wholesaleRequestForm)
   .use(wholesaleTools)
   .use(wholesaleProvider)
-  .use(wholesalePricing).use(wholesaleShipping);
+  .use(wholesalePricing).use(wholesaleShipping).use(publicPricingApiDocumentation);

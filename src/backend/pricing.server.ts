@@ -125,7 +125,7 @@ const elevatedGetDataItem = auth.elevate(items.get);
 
 
 const CONFIGURATION_COLLECTION = '@wd-strategies/wholesale-appllication/Configuration';
-const EMAIL_SEND_ENDPOINT = 'https://email-relay-theta.vercel.app/sendemail';
+const EMAIL_SEND_ENDPOINT = 'https://email-relays-bice.vercel.app/sendemail';
 
 async function sendTransactionalEmail(recipientEmail: string, subject: string, html: string) {
   const idempotencyKey = crypto.randomUUID();
@@ -3565,21 +3565,31 @@ export const getAppPlanIds = webMethod(
   }
 );
 
-const getApprovalEmailHTML = (bodyText?: string): string => {
+const escapeEmailHTML = (value: string): string => value.replace(/[&<>"']/g, (character) => ({
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+}[character]!));
+
+const getApprovalEmailHTML = (bodyText?: string, siteName?: string, siteUrl?: string): string => {
   const isHtml = bodyText && bodyText.trim().startsWith('<');
   const bodyLines = bodyText
     ? isHtml
       ? bodyText
       : bodyText.split('\n').filter(l => l.trim()).map(l => `<p style="margin: 0 0 15px 0;">${l}</p>`).join('')
-    : `<p style="margin: 0 0 15px 0;">Your wholesale application has been approved.</p>
+    : `<p style="margin: 0 0 15px 0;">Your wholesale access has been approved.</p>
       <p style="margin: 0 0 25px 0;">You now have access to wholesale pricing when you log into your account.</p>`;
   return `
     <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; background-color: #ffffff; color: #333333; line-height: 1.6;">
       <div style="background-color: #10b981; color: white; padding: 15px; text-align: center; border-radius: 6px; margin-bottom: 20px;">
-        <h2 style="margin: 0; font-size: 22px;">Wholesale Application Approved</h2>
+        <h2 style="margin: 0; font-size: 22px;">Wholesale Access Approved</h2>
+        ${siteName ? `<p style="margin: 8px 0 0; font-size: 15px;">${escapeEmailHTML(siteName)}</p>` : ''}
       </div>
       <p style="margin: 0 0 15px 0;">Hello,</p>
       ${bodyLines}
+      ${siteUrl ? `<p style="margin: 25px 0; text-align: center;"><a href="${escapeEmailHTML(siteUrl)}" style="display: inline-block; background-color: #10b981; color: #ffffff; padding: 12px 22px; border-radius: 6px; text-decoration: none; font-weight: bold;">Visit ${escapeEmailHTML(siteName || 'our site')}</a></p>` : ''}
       <p style="margin: 25px 0 0 0;">Best regards,<br>The Team</p>
     </div>
   `;
@@ -3591,13 +3601,12 @@ const getRejectionEmailHTML = (bodyText?: string): string => {
     ? isHtml
       ? bodyText
       : bodyText.split('\n').filter(l => l.trim()).map(l => `<p style="margin: 0 0 15px 0;">${l}</p>`).join('')
-    : `<p style="margin: 0 0 15px 0;">Thank you for your interest in our wholesale program.</p>
-      <p style="margin: 0 0 15px 0;">We are unable to approve your application at this time.</p>
-      <p style="margin: 0 0 25px 0;">You can continue shopping at regular retail prices, and you're welcome to reapply in the future.</p>`;
+    : `<p style="margin: 0 0 15px 0;">Your wholesale access is no longer active.</p>
+      <p style="margin: 0 0 25px 0;">You can continue shopping at regular retail prices. If you have questions about your access, please contact our team.</p>`;
   return `
     <div style="font-family: Arial, sans-serif; max-width: 500px; margin: 0 auto; padding: 20px; background-color: #ffffff; color: #333333; line-height: 1.6;">
       <div style="background-color: #6b7280; color: white; padding: 15px; text-align: center; border-radius: 6px; margin-bottom: 20px;">
-        <h2 style="margin: 0; font-size: 22px;">Wholesale Application Update</h2>
+        <h2 style="margin: 0; font-size: 22px;">Wholesale Access Update</h2>
       </div>
       <p style="margin: 0 0 15px 0;">Hello,</p>
       ${bodyLines}
@@ -3611,8 +3620,26 @@ export const sendWholesaleApprovalEmail = webMethod(
   async (recipientEmail: string) => {
     const config = await getConfiguration();
     const template = (config as any)?.emailTemplates?.approval;
-    const subject = template?.subject || 'Wholesale Application Approved';
-    const htmlContent = getApprovalEmailHTML(template?.bodyText);
+    const subject = template?.subject === 'Wholesale Application Approved'
+      ? 'Your Wholesale Access Is Approved'
+      : template?.subject || 'Your Wholesale Access Is Approved';
+    const bodyText = typeof template?.bodyText === 'string'
+      ? template.bodyText.replace(
+          /your wholesale application has been <strong>approved<\/strong>/i,
+          'your wholesale access has been <strong>approved</strong>',
+        )
+      : undefined;
+    let siteName = '';
+    let siteUrl = '';
+    try {
+      const appInstance = await auth.elevate(appInstances.getAppInstance)();
+      siteName = String((appInstance as any)?.site?.siteDisplayName || '').trim();
+      const candidateUrl = String((appInstance as any)?.site?.url || '').trim();
+      if (/^https?:\/\//i.test(candidateUrl)) siteUrl = candidateUrl;
+    } catch (error) {
+      console.warn('[Wholesale] Could not load site branding for approval email.');
+    }
+    const htmlContent = getApprovalEmailHTML(bodyText, siteName, siteUrl);
 
     try {
       const data = await sendTransactionalEmail(recipientEmail, subject, htmlContent);
@@ -3641,8 +3668,16 @@ export const sendWholesaleRejectionEmail = webMethod(
   async (recipientEmail: string) => {
     const config = await getConfiguration();
     const template = (config as any)?.emailTemplates?.rejection;
-    const subject = template?.subject || 'Wholesale Application Status';
-    const htmlContent = getRejectionEmailHTML(template?.bodyText);
+    const subject = template?.subject === 'Wholesale Application Status'
+      ? 'Wholesale Access Update'
+      : template?.subject || 'Wholesale Access Update';
+    const configuredBody = typeof template?.bodyText === 'string' ? template.bodyText : undefined;
+    const bodyText = configuredBody?.startsWith(
+      '<p>Thank you for taking the time to apply for our wholesale program.',
+    )
+      ? '<p>Your wholesale access is no longer active.</p><p>You can continue shopping at regular retail prices. If you have questions about your access, please contact our team.</p>'
+      : configuredBody;
+    const htmlContent = getRejectionEmailHTML(bodyText);
 
 
     try {
@@ -3901,3 +3936,5 @@ export async function getProductIdsBySkuData(skus: string[]): Promise<Record<str
 export async function getProductIdBySkuData(sku: string) {
   return (await getProductIdsBySkuData([sku]))[sku] || null;
 }
+
+export { generatePublicPricingAccessToken } from './public-pricing-auth.server';

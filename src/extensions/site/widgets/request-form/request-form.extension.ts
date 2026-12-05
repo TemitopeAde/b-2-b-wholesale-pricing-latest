@@ -23,7 +23,7 @@ export default extensions.customElement({
     {
       id: '94fb5a5f-89e2-4c67-baeb-801974d26ea7',
       name: 'default',
-      thumbnailUrl: '{{BASE_URL}}/request-form-thumbnail.png',
+      thumbnailUrl: '{{BASE_URL}}/wholesale-application-banner-thumbnail.png',
     },
   ],
   

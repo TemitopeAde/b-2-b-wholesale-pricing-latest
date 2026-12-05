@@ -31,6 +31,7 @@
     "@wix/members": "^1.0.525",
     "@wix/react-component-schema": "^1.9.0",
     "@wix/react-component-utils": "^1.13.0",
+    "@wix/sdk": "^1.21.19",
     "@wix/site-plugins": "^1.0.27",
     "@wix/site-site": "^1.29.0",
     "@wix/stores": "^1.0.934",
