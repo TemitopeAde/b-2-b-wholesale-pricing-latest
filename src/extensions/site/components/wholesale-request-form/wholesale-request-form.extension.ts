@@ -19,7 +19,7 @@ export default extensions.editorReactComponent({
       default: {
         displayName: "Harmony / Studio 2",
         thumbnailUrl:
-          "{{BASE_URL}}/wholesale-application-banner-thumbnail.png",
+          "{{BASE_URL}}/wholesale-editor-2-harmony-thumbnail.png",
       },
     },
     cssProperties: {
